@@ -27,6 +27,7 @@ import android.util.Log;
 import android.widget.Toast;
 
 import com.eveningoutpost.dexdrip.models.JoH;
+import com.eveningoutpost.dexdrip.models.UserError;
 import com.eveningoutpost.dexdrip.R;
 import com.eveningoutpost.dexdrip.SnoozeActivity;
 import com.eveningoutpost.dexdrip.utilitymodels.AlertPlayer;
@@ -53,6 +54,8 @@ import static com.eveningoutpost.dexdrip.utils.BgToSpeech.BG_TO_SPEECH_PREF;
  */
 public final class FireReceiver extends BroadcastReceiver {
 
+    public static final String PREF_ACCEPT_TASKER_COMMANDS = "accept_tasker_commands";
+
     /**
      * @param context {@inheritDoc}.
      * @param intent the incoming {@link com.twofortyfouram.locale.Intent#ACTION_FIRE_SETTING} Intent. This
@@ -77,6 +80,15 @@ public final class FireReceiver extends BroadcastReceiver {
                             String.format(Locale.US, "Received unexpected Intent action %s", intent.getAction())); //$NON-NLS-1$
                 }
                 JoH.releaseWakeLock(wl);
+                return;
+            }
+
+            // Fork: this receiver is exported without a permission, so any installed app (or anything
+            // reaching the local web service's /tasker route) can send it commands. Ignore them all
+            // unless the user has opted in.
+            if (!Pref.getBooleanDefaultFalse(PREF_ACCEPT_TASKER_COMMANDS)) {
+                UserError.Log.uel(TAG, "Ignored a command from Tasker or another app. To allow it, turn on "
+                        + "Settings > Less common settings > Inter-app settings > Accept Tasker commands");
                 return;
             }
 
@@ -108,6 +120,12 @@ public final class FireReceiver extends BroadcastReceiver {
                         case "BG":
                         case "CAL:":
                         case "BG:":
+
+                            // Fork: respect the same setting the NSClient and Aidex receivers already use
+                            if (!Pref.getBooleanDefaultFalse("accept_broadcast_calibrations")) {
+                                UserError.Log.uel(TAG, "Ignored a calibration from Tasker because Accept Calibrations is off");
+                                break;
+                            }
 
                             Toast.makeText(context, message, Toast.LENGTH_LONG).show();
                             // format = BG BGAGE

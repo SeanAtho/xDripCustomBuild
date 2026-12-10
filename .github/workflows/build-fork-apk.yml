@@ -1,0 +1,89 @@
+name: Build fork APK
+
+# Builds the phone APK on every push and on demand (Actions tab > Build fork APK > Run workflow).
+#
+# Signing: Android only installs an update if it is signed with the same key as the installed app,
+# so the APK is signed with your own key held in these repository secrets
+# (Settings > Secrets and variables > Actions):
+#   KEYSTORE_BASE64    the keystore file, base64-encoded
+#   KEYSTORE_PASSWORD  the keystore password
+#   KEY_ALIAS          the key's alias
+#   KEY_PASSWORD       the key's password
+# Without them the build still runs and uploads an unsigned APK, which cannot be installed.
+#
+# A signed build from master is also published as the "fork-latest" pre-release, so the newest
+# APK can be downloaded straight from the repo's Releases page on your phone.
+
+on:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      HAS_SIGNING_KEY: ${{ secrets.KEYSTORE_BASE64 != '' }}
+      UNSIGNED_APK: app/build/outputs/apk/prod/release/app-prod-release-unsigned.apk
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0   # version name comes from git describe --tags
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Build APK and run unit tests
+        run: ./gradlew --no-daemon assembleProdRelease testProdReleaseUnitTest
+
+      - name: Sign APK
+        if: env.HAS_SIGNING_KEY == 'true'
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          BT="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)"
+          echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.jks"
+          "$BT/zipalign" -p -f 4 "$UNSIGNED_APK" "$RUNNER_TEMP/aligned.apk"
+          "$BT/apksigner" sign \
+            --ks "$RUNNER_TEMP/release.jks" --ks-pass env:KEYSTORE_PASSWORD \
+            --ks-key-alias "$KEY_ALIAS" --key-pass env:KEY_PASSWORD \
+            --out xdrip-fork.apk "$RUNNER_TEMP/aligned.apk"
+          "$BT/apksigner" verify --print-certs xdrip-fork.apk | head -3
+          rm -f "$RUNNER_TEMP/release.jks"
+
+      - name: Note missing signing key
+        if: env.HAS_SIGNING_KEY != 'true'
+        run: |
+          cp "$UNSIGNED_APK" xdrip-fork-unsigned.apk
+          echo "::warning::No signing key in repository secrets, so the APK is unsigned and cannot be installed. See the top of this workflow file."
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: xdrip-fork-${{ github.ref_name }}-${{ github.run_number }}
+          path: xdrip-fork*.apk
+          if-no-files-found: error
+
+      - name: Publish fork-latest pre-release
+        if: env.HAS_SIGNING_KEY == 'true' && github.ref == 'refs/heads/master'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete fork-latest --yes --cleanup-tag || true
+          gh release create fork-latest xdrip-fork.apk --prerelease --target "$GITHUB_SHA" \
+            --title "Latest fork build ($(git describe --tags --always))" \
+            --notes "Built from ${GITHUB_SHA::7}. Install over a previous fork build; the first install replaces official xDrip+ (export your database first)."

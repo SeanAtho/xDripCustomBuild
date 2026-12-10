@@ -1015,6 +1015,13 @@
                 android:switchTextOn="@string/short_on_text_for_switches"
                 android:title="@string/title_Accept_Calibrations" />
             <SwitchPreference
+                android:defaultValue="false"
+                android:key="accept_tasker_commands"
+                android:summary="@string/summary_accept_tasker_commands"
+                android:switchTextOff="@string/short_off_text_for_switches"
+                android:switchTextOn="@string/short_on_text_for_switches"
+                android:title="@string/title_accept_tasker_commands" />
+            <SwitchPreference
                 android:defaultValue="true"
                 android:key="accept_external_status"
                 android:summary="@string/external_status_strings_eg_tbr"
