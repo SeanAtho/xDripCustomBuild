@@ -23,8 +23,7 @@ public class PrefsViewString extends ObservableArrayMapNoNotify<String, String> 
 
     @NonNull
     @Override
-    // Fork: androidx.collection 1.4 (needed by Compose) types get by the key type, not Object
-    public String get(String key) {
+    public String get(Object key) {
         String value = super.get(key);
         if (value == null) {
             value = getString((String) key);

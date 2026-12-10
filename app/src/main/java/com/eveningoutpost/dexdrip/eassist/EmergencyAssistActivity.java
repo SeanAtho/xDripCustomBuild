@@ -314,8 +314,7 @@ public class EmergencyAssistActivity extends BaseAppCompatActivity {
     public class PrefsViewStringSnapDefaults extends PrefsViewString {
 
         @Override
-        // Fork: androidx.collection 1.4 (needed by Compose) types get by the key type, not Object
-        public String get(String key) {
+        public String get(Object key) {
             String result = super.get(key);
             if (result.length() == 0 || result.equals("0")) {
                 switch ((String) key) {

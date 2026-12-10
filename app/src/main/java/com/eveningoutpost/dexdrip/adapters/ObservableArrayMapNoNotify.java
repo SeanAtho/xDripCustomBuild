@@ -15,14 +15,17 @@ package com.eveningoutpost.dexdrip.adapters;
  * limitations under the License.
  */
 
-import androidx.collection.ArrayMap;
 import androidx.databinding.MapChangeRegistry;
 import androidx.databinding.ObservableMap;
 
+import java.util.HashMap;
 
-import java.util.Collection;
-
-public class ObservableArrayMapNoNotify<K, V> extends ArrayMap<K, V> implements ObservableMap<K, V> {
+// Fork: this class used to extend androidx.collection.ArrayMap. Compose needs androidx.collection
+// 1.4, whose ArrayMap declares get() both as get(K) and get(Object), so a Java subclass can no
+// longer override get(), which PrefsViewString and PrefsViewImpl must do. Nothing uses the
+// ArrayMap-only methods (keyAt, removeAt, setValueAt...), so it now extends HashMap and keeps the
+// same Map behaviour and change notifications.
+public class ObservableArrayMapNoNotify<K, V> extends HashMap<K, V> implements ObservableMap<K, V> {
 
     private transient MapChangeRegistry mListeners;
 
@@ -52,61 +55,26 @@ public class ObservableArrayMapNoNotify<K, V> extends ArrayMap<K, V> implements 
         }
     }
 
+    @Override
     public V put(K k, V v) {
-        V val = super.put(k, v);
+        super.put(k, v);
         notifyChange(k);
         return v;
     }
 
     @SuppressWarnings({"WeakerAccess", "UnusedReturnValue"})
     public V putNoNotify(K k, V v) {
-        V val = super.put(k, v);
+        super.put(k, v);
         return v;
     }
 
     @Override
-    public boolean removeAll(Collection<?> collection) {
-        boolean removed = false;
-        for (Object key : collection) {
-            // Fork: androidx.collection 1.4 (needed by Compose) types indexOfKey by K, not Object
-            @SuppressWarnings("unchecked") final int index = indexOfKey((K) key);
-            if (index >= 0) {
-                removed = true;
-                removeAt(index);
-            }
-        }
-        return removed;
-    }
-
-    @Override
-    public boolean retainAll(Collection<?> collection) {
-        boolean removed = false;
-        for (int i = size() - 1; i >= 0; i--) {
-            Object key = keyAt(i);
-            if (!collection.contains(key)) {
-                removeAt(i);
-                removed = true;
-            }
-        }
-        return removed;
-    }
-
-    @Override
-    public V removeAt(int index) {
-        K key = keyAt(index);
-        V value = super.removeAt(index);
+    public V remove(Object key) {
+        final V value = super.remove(key);
         if (value != null) {
             notifyChange(key);
         }
         return value;
-    }
-
-    @Override
-    public V setValueAt(int index, V value) {
-        K key = keyAt(index);
-        V oldValue = super.setValueAt(index, value);
-        notifyChange(key);
-        return oldValue;
     }
 
     private void notifyChange(Object key) {

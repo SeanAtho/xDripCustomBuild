@@ -167,8 +167,7 @@ public class NumberWallPreview extends AppCompatActivity {
         private final ViewModel model;
 
         @Override
-        // Fork: androidx.collection 1.4 (needed by Compose) types get by the key type, not Object
-        public String get(String key) {
+        public String get(Object key) {
             final String original = super.get(key);
             String result = original;
             Integer value = 0;
