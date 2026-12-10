@@ -45,7 +45,8 @@ public class PrefsViewImpl extends ObservableArrayMapNoNotify<String, Boolean> i
 
     @NonNull
     @Override
-    public Boolean get(Object key) {
+    // Fork: androidx.collection 1.4 (needed by Compose) types get by the key type, not Object
+    public Boolean get(String key) {
         val handle = PrefHandle.parse((String) key);
         Boolean value = super.get(handle.key);
         if (value == null) {

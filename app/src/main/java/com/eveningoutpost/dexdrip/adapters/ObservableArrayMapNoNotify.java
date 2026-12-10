@@ -68,7 +68,8 @@ public class ObservableArrayMapNoNotify<K, V> extends ArrayMap<K, V> implements 
     public boolean removeAll(Collection<?> collection) {
         boolean removed = false;
         for (Object key : collection) {
-            int index = indexOfKey(key);
+            // Fork: androidx.collection 1.4 (needed by Compose) types indexOfKey by K, not Object
+            @SuppressWarnings("unchecked") final int index = indexOfKey((K) key);
             if (index >= 0) {
                 removed = true;
                 removeAt(index);
