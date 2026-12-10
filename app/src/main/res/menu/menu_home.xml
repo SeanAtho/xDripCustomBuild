@@ -1,5 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <menu xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Fork: GlucoMate's dose, food and settings screens -->
+    <item android:id="@+id/open_glucomate"
+        android:title="@string/glucomate_app_name"
+        android:checkable="false"
+        android:orderInCategory="0"
+        android:visible="true"
+        android:onClick="openGlucoMate"
+        android:showAsAction="ifRoom"/>
+
     <item android:id="@+id/showhelp"
         android:title="@string/show_help"
         android:checkable="false"

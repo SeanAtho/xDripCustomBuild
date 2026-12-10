@@ -13,6 +13,7 @@ apply plugin: 'com.android.application'
 //apply from: 'token-replace.gradle'
 apply from: '../common.gradle'
 apply plugin: 'kotlin-android'
+apply plugin: 'org.jetbrains.kotlin.plugin.compose' // Fork: GlucoMate's screens are Jetpack Compose
 
 if (project.file('local.gradle').exists()) {
     apply from: 'local.gradle'
@@ -145,8 +146,10 @@ android {
     }
 
     compileOptions {
-        sourceCompatibility JavaVersion.VERSION_1_8
-        targetCompatibility JavaVersion.VERSION_1_8
+        // Fork: Java 17 (was 1.8). Compose's inline functions are compiled for a newer JVM than
+        // 1.8, and Kotlin and Java targets must match. D8 still desugars for minSdk 26.
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
     }
 
     dataBinding {
@@ -211,6 +214,7 @@ android {
     namespace 'com.eveningoutpost.dexdrip'
     buildFeatures {
         buildConfig true
+        compose true // Fork: GlucoMate
     }
 
 }
@@ -257,6 +261,20 @@ dependencies {
     implementation ('androidx.recyclerview:recyclerview:1.0.0')
     implementation ('androidx.cardview:cardview:1.0.0')
     implementation ('androidx.preference:preference:1.1.0')
+
+    // Fork: GlucoMate (Jetpack Compose screens, encrypted settings). Same versions as the
+    // standalone app, so its screens compile and behave as they did there.
+    implementation platform('androidx.compose:compose-bom:2024.12.01')
+    implementation 'androidx.compose.material3:material3'
+    implementation 'androidx.compose.ui:ui'
+    implementation 'androidx.compose.foundation:foundation'
+    implementation 'androidx.compose.animation:animation'
+    implementation 'androidx.compose.runtime:runtime'
+    implementation 'androidx.activity:activity-compose:1.9.3'
+    implementation 'androidx.lifecycle:lifecycle-runtime-ktx:2.8.7'
+    implementation 'androidx.lifecycle:lifecycle-viewmodel-compose:2.8.7'
+    implementation 'androidx.security:security-crypto:1.1.0-alpha06'
+    implementation 'org.jetbrains.kotlinx:kotlinx-coroutines-android:1.7.3'
 
     implementation ('com.google.apis:google-api-services-drive:v3-rev20220815-2.0.0') {
         exclude group: 'org.apache.httpcomponents'
@@ -404,7 +422,7 @@ java {
 
 tasks.withType(org.jetbrains.kotlin.gradle.tasks.KotlinCompile).configureEach {
     kotlinOptions {
-        jvmTarget = "1.8"
+        jvmTarget = "17" // Fork: was 1.8, see compileOptions
     }
 }
 

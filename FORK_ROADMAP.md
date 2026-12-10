@@ -26,20 +26,22 @@ This app reads a CGM and raises alarms, so every change here gets tested on a se
 4. **Other exported components with no permission.** The manifest has 29 components explicitly exported and more exported implicitly by intent filters. Most are gated by the chosen data source, but they accept data from any sender once enabled. The Broadcast Service API identifies callers by a self-declared key, which another app can copy.
 5. **Old Google libraries** (`play-services-*` and `firebase-messaging` 15.0.0, 2018). Update them, or remove them if you don't use Google Drive backup or GCM follower sync.
 
-## Dosage suggester integration
+## GlucoMate (merged)
 
-Before choosing a route, I need to know what the app is: its platform, how it gets glucose now, and whether it should only read from xDrip or also write treatments back.
+GlucoMate, the dose suggester, now runs inside xDrip: tap **GlucoMate** on xDrip's home screen, or use its own launcher icon. Its source is in `app/src/main/java/com/eveningoutpost/dexdrip/glucomate/`.
 
-xDrip+ already has the pieces such an app needs:
+- **Dose maths unchanged.** `domain/` (IOB curve, the 8-rule safety engine, dose calculator, meal carb tracker, slide-to-confirm) and its 33 unit tests are byte-for-byte GlucoMate's, apart from the package name.
+- **Data is xDrip's.** `data/XdripSource.kt` reads the latest reading with the same values xDrip's BgEstimate broadcast carried. Doses and carbs are saved with the same `Treatments.create` call the Broadcast Service API used.
+- **IOB counts every treatment xDrip has**, wherever it was logged, using GlucoMate's curve and DIA. As a separate app, GlucoMate only counted doses logged in GlucoMate.
+- **IOB and the dose suggestion recalculate every 15 seconds.** Before, they only recalculated when a reading or dose arrived, so a reading could go past the 15-minute stale limit without blocking a dose.
+- **Removed (not needed inside xDrip):** the broadcast receiver, the foreground service, the boot receiver, the treatment broadcaster, and the Room/SQLCipher database. Saved foods ("My Foods") moved to `data/FoodStore.kt`, in GlucoMate's encrypted settings store.
+- **Build:** the app module now uses Jetpack Compose and Java/Kotlin target 17 (was 1.8).
 
-- **Inputs:** IOB and COB (`models/Iob.java`, `models/Treatments.java`), insulin profiles (`insulin/`) and basal profiles (`profileeditor/`).
-- **Ways to share data:**
-  - **Broadcast Service API** (`services/broadcastservice/`): sends BG and statistics, and accepts `add_treatment` and `snooze_alarm`.
-  - **BgEstimate broadcast:** each reading, sent to one package if *Identify receiver* is set.
-  - **Content provider** (`receiver/InfoContentProvider.java`): read, and write if enabled.
-  - **Local web service:** `/sgv.json`, `/treatments.json`.
+Still to do:
 
-Recommended shape: the suggester stays a separate app and reads from xDrip over one private channel locked to its package. Its suggestion appears in xDrip, and **you confirm every dose**. Nothing is logged as a treatment without a tap. Keep a record of each suggestion and what was actually taken, which is useful for your endo too.
+1. Move saved foods across from the standalone GlucoMate app. Its database is private to it, so this needs an export button there.
+2. Review the 50% carb-cut rule with your endo. `tools/dose_model_sim.py` in the GlucoMate repo has the comparison.
+3. Redesign xDrip's home screen in GlucoMate's style (theme and components in `glucomate/ui/`).
 
 ## Bluetooth and connectivity
 

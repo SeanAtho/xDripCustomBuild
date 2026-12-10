@@ -3384,6 +3384,11 @@ public class Home extends ActivityWithMenu implements ActivityCompat.OnRequestPe
         startActivity(new Intent(getApplicationContext(), DisplayQRCode.class));
     }
 
+    // Fork: open GlucoMate's dose, food and settings screens
+    public void openGlucoMate(MenuItem myitem) {
+        com.eveningoutpost.dexdrip.glucomate.GlucoMateActivity.start(this);
+    }
+
     public void exportDatabase(MenuItem myitem) {
         new AsyncTask<Void, Void, String>() {
             @Override

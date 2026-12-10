@@ -251,3 +251,8 @@
 -keep class org.nightscoutfoundation.nocturne.model.** { *; }
 -keep class org.nightscoutfoundation.nocturne.JSON { *; }
 -dontwarn org.openapitools.jackson.nullable.**
+
+# Fork: GlucoMate. Open Food Facts responses are parsed by Gson through reflection, and the
+# models are plain data classes, so keep their fields and names.
+-keep class com.eveningoutpost.dexdrip.glucomate.data.api.** { *; }
+-keep class com.eveningoutpost.dexdrip.glucomate.data.model.** { *; }

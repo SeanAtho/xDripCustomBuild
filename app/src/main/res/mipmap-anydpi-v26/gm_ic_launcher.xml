@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Fork: GlucoMate's launcher icon, for its shortcut into xDrip. -->
+<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+    <background android:drawable="@drawable/gm_ic_launcher_background" />
+    <foreground android:drawable="@drawable/gm_ic_launcher_foreground" />
+    <monochrome android:drawable="@drawable/gm_ic_launcher_monochrome" />
+</adaptive-icon>

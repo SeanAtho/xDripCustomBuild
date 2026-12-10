@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- White glucose droplet, kept within the adaptive-icon safe zone (~21..87) -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M54,24 C45,42 32,52 32,62 C32,74.15 41.85,84 54,84 C66.15,84 76,74.15 76,62 C76,52 63,42 54,24 Z" />
+    <!-- Plus, drawn in brand blue so it reads against the white droplet -->
+    <path
+        android:fillColor="#FF1E88E5"
+        android:pathData="M44.5,58.5 h19 v7 h-19 z" />
+    <path
+        android:fillColor="#FF1E88E5"
+        android:pathData="M50.5,52.5 h7 v19 h-7 z" />
+</vector>
