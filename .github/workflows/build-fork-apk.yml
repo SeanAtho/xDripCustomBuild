@@ -8,7 +8,7 @@ name: Build fork APK
 #   KEYSTORE_BASE64    the keystore file, base64-encoded
 #   KEYSTORE_PASSWORD  the keystore password
 #   KEY_ALIAS          the key's alias
-#   KEY_PASSWORD       the key's password
+#   KEY_PASSWORD       the key's password (optional: defaults to KEYSTORE_PASSWORD)
 # Without them the build still runs and uploads an unsigned APK, which cannot be installed.
 #
 # A signed build from master is also published as the "fork-latest" pre-release, so the newest
@@ -80,6 +80,8 @@ jobs:
           export KEYSTORE_PASSWORD="$(printf '%s' "$KEYSTORE_PASSWORD" | tr -d ' \t\r\n')"
           export KEY_PASSWORD="$(printf '%s' "$KEY_PASSWORD" | tr -d ' \t\r\n')"
           KEY_ALIAS="$(printf '%s' "$KEY_ALIAS" | tr -d ' \t\r\n')"
+          # A PKCS12 keystore (keytool's default) uses one password for the store and its key.
+          if [ -z "$KEY_PASSWORD" ]; then export KEY_PASSWORD="$KEYSTORE_PASSWORD"; fi
 
           # Report what is wrong without printing any secret: only lengths and checks.
           problems=""
@@ -89,7 +91,6 @@ jobs:
           echo "Keystore: $(stat -c %s "$KS") bytes, sha256 $(sha256sum "$KS" | cut -c1-12)…"
           [ -n "$KEY_ALIAS" ] || problems+="KEY_ALIAS is empty. "
           [ -n "$KEYSTORE_PASSWORD" ] || problems+="KEYSTORE_PASSWORD is empty. "
-          [ -n "$KEY_PASSWORD" ] || problems+="KEY_PASSWORD is empty. "
           if [ -z "$problems" ] && ! keytool -list -keystore "$KS" -storepass:env KEYSTORE_PASSWORD > /dev/null 2>&1; then
             problems+="The keystore will not open with KEYSTORE_PASSWORD (length ${#KEYSTORE_PASSWORD}), or KEYSTORE_BASE64 is incomplete. "
           fi
