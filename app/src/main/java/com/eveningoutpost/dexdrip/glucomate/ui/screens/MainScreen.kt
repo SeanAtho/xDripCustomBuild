@@ -69,6 +69,7 @@ fun MainScreen(vm: GlucoMateViewModel = viewModel()) {
     val hypoTimer by vm.hypoTimerRemaining.collectAsState()
     val correctionOnly by vm.correctionOnly.collectAsState()
     val exportPath by vm.exportPath.collectAsState()
+    val foodsMessage by vm.foodsMessage.collectAsState() // Fork
 
     // ═══ System insets — Galaxy S25: status bar ~30dp, nav bar ~48dp ═══
     val statusBarInsets = WindowInsets.statusBars
@@ -123,7 +124,7 @@ fun MainScreen(vm: GlucoMateViewModel = viewModel()) {
                         Tab.GLUCOSE -> GlucoseScreen(latestReading, readings, injections, meals, iob, tir, settings.diaHours, hypoTimer, settings.activeICR(), settings.activeISF(), settings.targetBG, vm::startHypoTimer, vm::cancelHypoTimer, { vm.startCorrectionOnly(); tab = Tab.DOSE }, vm::quickLogInjection, onAddFood = { vm.startNewMeal(); tab = Tab.FOOD })
                         Tab.FOOD -> FoodScreen(mealItems, totalCarbs, searchQuery, searchResults, isSearching, searchError, customFoods, ausnutSearch = vm::ausnutSearch, onQueryChange = vm::updateSearchQuery, onClearSearch = vm::clearSearch, onAddMealItem = vm::addMealItem, onRemoveMealItem = vm::removeMealItem, onDeleteCustomFood = vm::deleteCustomFood, onSaveFood = vm::saveFood, onLogCarbsOnly = vm::logCarbsOnly, onNavigateToDose = { tab = Tab.DOSE })
                         Tab.DOSE -> DoseScreen(latestReading, doseResult, injections, iob, totalCarbs, mealItems.size, manualBG, doseConfirmed, doseLogged, correctionOnly, settings, vm::setManualBG, vm::confirmDose, vm::recordInjection, vm::clearCorrectionOnly, onNavigateToFood = { vm.clearCorrectionOnly(); tab = Tab.FOOD }, onStartNewMeal = { vm.startNewMeal(); tab = Tab.FOOD })
-                        Tab.CONFIG -> ConfigScreen(settings, vm::updateSettings, vm.appPackageName, latestReading?.timestamp, readings.size, onExportCSV = vm::exportCSV, exportPath = exportPath)
+                        Tab.CONFIG -> ConfigScreen(settings, vm::updateSettings, vm.appPackageName, latestReading?.timestamp, readings.size, onExportCSV = vm::exportCSV, exportPath = exportPath, onExportFoods = vm::exportFoodsTo, onImportFoods = vm::importFoodsFrom, foodsMessage = foodsMessage)
                     }
                 }
             }

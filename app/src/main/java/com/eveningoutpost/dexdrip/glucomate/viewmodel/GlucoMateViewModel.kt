@@ -214,6 +214,39 @@ class GlucoMateViewModel(app: Application) : AndroidViewModel(app) {
             }
         }
     }
+    // ===== My Foods export and import ===========================================================
+    // Fork: moves saved foods in from the standalone GlucoMate app, and backs them up.
+    private val _foodsMessage = MutableStateFlow<String?>(null); val foodsMessage = _foodsMessage.asStateFlow()
+    fun exportFoodsTo(uri: android.net.Uri) {
+        viewModelScope.launch(Dispatchers.IO) {
+            _foodsMessage.value = try {
+                FoodStore.load(prefs)
+                val foods = FoodStore.foods.value
+                val out = getApplication<Application>().contentResolver.openOutputStream(uri)
+                    ?: throw java.io.IOException("Could not open the file")
+                out.use { it.write(com.eveningoutpost.dexdrip.glucomate.data.FoodsTransfer.encode(foods).toByteArray(Charsets.UTF_8)) }
+                "✓ Saved ${foods.size} foods to the file"
+            } catch (e: Exception) {
+                "Export failed: ${e.message}"
+            }
+        }
+    }
+    fun importFoodsFrom(uri: android.net.Uri) {
+        viewModelScope.launch(Dispatchers.IO) {
+            _foodsMessage.value = try {
+                val input = getApplication<Application>().contentResolver.openInputStream(uri)
+                    ?: throw java.io.IOException("Could not open the file")
+                val bytes = input.use { it.readBytes() }
+                if (bytes.size > MAX_FOODS_FILE_BYTES) throw IllegalArgumentException("That file is too big to be a foods export")
+                val foods = com.eveningoutpost.dexdrip.glucomate.data.FoodsTransfer.decode(String(bytes, Charsets.UTF_8))
+                val result = FoodStore.importFoods(prefs, foods)
+                "✓ Imported ${result.added} new foods" + if (result.updated > 0) ", ${result.updated} already saved" else ""
+            } catch (e: Exception) {
+                "Import failed: ${e.message}"
+            }
+        }
+    }
+
     /**
      * Offline FSANZ (AUSNUT) search. Returns authoritative AU foods when the bundled asset
      * is present; empty otherwise (the app then relies on the curated list + Open Food Facts).
@@ -238,6 +271,7 @@ class GlucoMateViewModel(app: Application) : AndroidViewModel(app) {
         private const val REFRESH_MS = 15_000L
         private const val RECENT_READINGS = 73                 // what GlucoMate's chart asked for
         private const val HISTORY_MS = 7 * 86_400_000L         // treatments shown and used for IOB
+        private const val MAX_FOODS_FILE_BYTES = 5_000_000
     }
 }
 data class MealItem(val id: String, val name: String, val carbs: Int, val note: String = "")

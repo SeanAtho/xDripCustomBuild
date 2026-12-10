@@ -1,4 +1,6 @@
 package com.eveningoutpost.dexdrip.glucomate.ui.screens.config
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
@@ -14,6 +16,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.eveningoutpost.dexdrip.glucomate.data.FoodsTransfer
 import com.eveningoutpost.dexdrip.glucomate.data.model.UserSettings
 import com.eveningoutpost.dexdrip.glucomate.data.model.TimeProfile
 import com.eveningoutpost.dexdrip.glucomate.ui.anim.pressClickable
@@ -26,8 +29,11 @@ import com.eveningoutpost.dexdrip.glucomate.ui.theme.Touch
 import com.eveningoutpost.dexdrip.glucomate.ui.theme.Type
 
 @Composable
-fun ConfigScreen(settings: UserSettings, onUpdateSettings: ((UserSettings) -> UserSettings) -> Unit, packageName: String = "", latestReadingTime: Long? = null, readingCount: Int = 0, onTestTreatment: () -> Unit = {}, onTestReading: () -> Unit = {}, onExportCSV: () -> Unit = {}, exportPath: String? = null) {
+fun ConfigScreen(settings: UserSettings, onUpdateSettings: ((UserSettings) -> UserSettings) -> Unit, packageName: String = "", latestReadingTime: Long? = null, readingCount: Int = 0, onTestTreatment: () -> Unit = {}, onTestReading: () -> Unit = {}, onExportCSV: () -> Unit = {}, exportPath: String? = null, onExportFoods: (android.net.Uri) -> Unit = {}, onImportFoods: (android.net.Uri) -> Unit = {}, foodsMessage: String? = null) {
     val c = GlucoMateTheme.colors; val scroll = rememberScrollState(); val haptics = rememberHaptics()
+    // Fork: Android's file picker, for saving and opening "My Foods" files
+    val exportFoodsLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument(FoodsTransfer.MIME_TYPE)) { uri -> if (uri != null) onExportFoods(uri) }
+    val importFoodsLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> if (uri != null) onImportFoods(uri) }
     Column(Modifier.fillMaxSize().verticalScroll(scroll).padding(horizontal = Space.xl).padding(bottom = 90.dp)) {
         Spacer(Modifier.height(Space.sm))
         // Fork: GlucoMate runs inside xDrip, so there is no app link to set up or test, and xDrip
@@ -167,6 +173,17 @@ fun ConfigScreen(settings: UserSettings, onUpdateSettings: ((UserSettings) -> Us
             }
             else Box(Modifier.fillMaxWidth().heightIn(min = Touch.row).clip(RoundedCornerShape(Radius.md)).background(c.syncDim).border(1.dp, c.sync.copy(alpha = 0.3f), RoundedCornerShape(Radius.md)).pressClickable { haptics.tick(); onExportCSV() }.padding(Space.lg), contentAlignment = Alignment.Center) { Column(horizontalAlignment = Alignment.CenterHorizontally) { Text("Export CSV", fontSize = Type.body, fontWeight = FontWeight.SemiBold, color = c.sync); Text("90 days · readings + injections", fontSize = Type.captionSm, color = c.textDim) } }
         }
+        Spacer(Modifier.height(12.dp))
+
+        // Fork: My Foods export and import, to bring saved foods over from the standalone app
+        GMCard { SectionLabel("MY FOODS", c.sync)
+            Text("Save your foods to a file as a backup, or import a file exported from the standalone GlucoMate app. Foods you already have are not added twice.", fontSize = 12.sp, color = c.textSecondary, lineHeight = 18.sp); Spacer(Modifier.height(12.dp))
+            if (foodsMessage != null) Text(foodsMessage, fontSize = 12.sp, fontWeight = FontWeight.Medium, color = if (foodsMessage.startsWith("✓")) c.inRange else c.veryHigh, modifier = Modifier.padding(bottom = 10.dp))
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
+                FoodsFileButton("Export", Modifier.weight(1f)) { exportFoodsLauncher.launch(FoodsTransfer.suggestedFileName()) }
+                FoodsFileButton("Import", Modifier.weight(1f)) { importFoodsLauncher.launch(arrayOf("*/*")) }
+            }
+        }
         Spacer(Modifier.height(16.dp))
     }
 }
@@ -179,5 +196,14 @@ private fun SettingSlider(label: String, description: String, value: Float, min:
         Text(description, fontSize = Type.captionSm, color = c.textDim, modifier = Modifier.padding(bottom = Space.sm))
         Slider(value = value, onValueChange = onValueChange, valueRange = min..max, steps = ((max - min) / step).toInt() - 1, colors = SliderDefaults.colors(thumbColor = color, activeTrackColor = color, inactiveTrackColor = c.border))
         Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) { Text("$min".removeSuffix(".0"), fontSize = 9.sp, color = c.textDim); Text("$max".removeSuffix(".0"), fontSize = 9.sp, color = c.textDim) }
+    }
+}
+
+/** Fork: a button in the My Foods card, styled like the CSV export button. */
+@Composable
+private fun FoodsFileButton(label: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    val c = GlucoMateTheme.colors; val haptics = rememberHaptics()
+    Box(modifier.heightIn(min = Touch.row).clip(RoundedCornerShape(Radius.md)).background(c.syncDim).border(1.dp, c.sync.copy(alpha = 0.3f), RoundedCornerShape(Radius.md)).pressClickable { haptics.tick(); onClick() }.padding(Space.lg), contentAlignment = Alignment.Center) {
+        Text(label, fontSize = Type.body, fontWeight = FontWeight.SemiBold, color = c.sync)
     }
 }

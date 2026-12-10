@@ -53,6 +53,15 @@ object FoodStore {
         return result
     }
 
+    /** Add foods from an export file (see [FoodsTransfer.merge] for how duplicates are handled). */
+    @Synchronized
+    fun importFoods(prefs: SharedPreferences, imported: List<CustomFood>): FoodsTransfer.MergeResult {
+        load(prefs)
+        val result = FoodsTransfer.merge(_foods.value, imported)
+        publish(prefs, result.foods)
+        return result
+    }
+
     @Synchronized
     fun delete(prefs: SharedPreferences, id: Long) {
         load(prefs)
