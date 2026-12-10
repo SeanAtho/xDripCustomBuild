@@ -70,16 +70,46 @@ jobs:
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
-          set -euo pipefail
+          set -uo pipefail
           BT="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)"
-          echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.jks"
+          KS="$RUNNER_TEMP/release.jks"
+          trap 'rm -f "$KS"' EXIT
+
+          # Pasted secrets often pick up spaces or line breaks: drop them.
+          # (The passwords this fork's key was made with are letters and digits only.)
+          export KEYSTORE_PASSWORD="$(printf '%s' "$KEYSTORE_PASSWORD" | tr -d ' \t\r\n')"
+          export KEY_PASSWORD="$(printf '%s' "$KEY_PASSWORD" | tr -d ' \t\r\n')"
+          KEY_ALIAS="$(printf '%s' "$KEY_ALIAS" | tr -d ' \t\r\n')"
+
+          # Report what is wrong without printing any secret: only lengths and checks.
+          problems=""
+          if ! printf '%s' "$KEYSTORE_BASE64" | tr -d ' \t\r\n' | base64 -d > "$KS" 2>/dev/null; then
+            problems+="KEYSTORE_BASE64 is not valid base64 (copy the whole long line, nothing else). "
+          fi
+          echo "Keystore: $(stat -c %s "$KS") bytes, sha256 $(sha256sum "$KS" | cut -c1-12)…"
+          [ -n "$KEY_ALIAS" ] || problems+="KEY_ALIAS is empty. "
+          [ -n "$KEYSTORE_PASSWORD" ] || problems+="KEYSTORE_PASSWORD is empty. "
+          [ -n "$KEY_PASSWORD" ] || problems+="KEY_PASSWORD is empty. "
+          if [ -z "$problems" ] && ! keytool -list -keystore "$KS" -storepass:env KEYSTORE_PASSWORD > /dev/null 2>&1; then
+            problems+="The keystore will not open with KEYSTORE_PASSWORD (length ${#KEYSTORE_PASSWORD}), or KEYSTORE_BASE64 is incomplete. "
+          fi
+          if [ -z "$problems" ] && ! keytool -list -keystore "$KS" -storepass:env KEYSTORE_PASSWORD -alias "$KEY_ALIAS" > /dev/null 2>&1; then
+            problems+="No key named KEY_ALIAS (length ${#KEY_ALIAS}) in the keystore. "
+          fi
+          if [ -n "$problems" ]; then
+            echo "::error title=Signing key secrets::${problems}(Decoded keystore: $(stat -c %s "$KS") bytes, sha256 $(sha256sum "$KS" | cut -c1-12).)"
+            exit 1
+          fi
+
+          set -e
           "$BT/zipalign" -p -f 4 "$UNSIGNED_APK" "$RUNNER_TEMP/aligned.apk"
           "$BT/apksigner" sign \
-            --ks "$RUNNER_TEMP/release.jks" --ks-pass env:KEYSTORE_PASSWORD \
+            --ks "$KS" --ks-pass env:KEYSTORE_PASSWORD \
             --ks-key-alias "$KEY_ALIAS" --key-pass env:KEY_PASSWORD \
             --out xdrip-fork.apk "$RUNNER_TEMP/aligned.apk"
-          "$BT/apksigner" verify --print-certs xdrip-fork.apk | head -3
-          rm -f "$RUNNER_TEMP/release.jks"
+          "$BT/apksigner" verify --print-certs xdrip-fork.apk > "$RUNNER_TEMP/certs.txt"
+          grep -m1 'SHA-256' "$RUNNER_TEMP/certs.txt"
+          echo "::notice title=Signed APK::$(grep -m1 'SHA-256' "$RUNNER_TEMP/certs.txt")"
 
       - name: Note missing signing key
         if: env.HAS_SIGNING_KEY != 'true'
