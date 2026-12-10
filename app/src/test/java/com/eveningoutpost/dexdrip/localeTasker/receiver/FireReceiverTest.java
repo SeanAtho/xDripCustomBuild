@@ -39,7 +39,25 @@ public class FireReceiverTest extends RobolectricTestWithConfig {
         super.setUp();
         xdrip.setContextAlways(RuntimeEnvironment.application); // force re-bind to current Robolectric app
         PreferenceManager.getDefaultSharedPreferences(xdrip.getAppContext())
-                .edit().clear().putLong(LOW_SNOOZE_KEY, 0).putLong(HIGH_SNOOZE_KEY, 0).commit();
+                .edit().clear().putLong(LOW_SNOOZE_KEY, 0).putLong(HIGH_SNOOZE_KEY, 0)
+                .putBoolean(FireReceiver.PREF_ACCEPT_TASKER_COMMANDS, true).commit();
+    }
+
+    // ===== Accept Tasker commands setting ========================================================
+
+    /** With "Accept Tasker commands" off (the fork's default), a Tasker message changes nothing. */
+    @Test
+    public void commandsIgnoredWhenNotAccepted() {
+        // :: Setup
+        PreferenceManager.getDefaultSharedPreferences(xdrip.getAppContext())
+                .edit().putBoolean(FireReceiver.PREF_ACCEPT_TASKER_COMMANDS, false).commit();
+
+        // :: Act
+        new FireReceiver().onReceive(xdrip.getAppContext(), taskerIntent("SNOOZE_LOW 30"));
+
+        // :: Verify
+        assertThat(storedDeadline(LOW_SNOOZE_KEY)).isEqualTo(0);
+        assertThat(storedDeadline(HIGH_SNOOZE_KEY)).isEqualTo(0);
     }
 
     // ===== Tasker snooze messages ================================================================

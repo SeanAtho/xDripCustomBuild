@@ -33,11 +33,11 @@ jobs:
       UNSIGNED_APK: app/build/outputs/apk/prod/release/app-prod-release-unsigned.apk
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           fetch-depth: 0   # version name comes from git describe --tags
 
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: 17
@@ -45,7 +45,22 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
 
       - name: Build APK and run unit tests
-        run: ./gradlew --no-daemon assembleProdRelease testProdReleaseUnitTest
+        run: |
+          set -o pipefail
+          ./gradlew --no-daemon assembleProdRelease testProdReleaseUnitTest 2>&1 | tee "$RUNNER_TEMP/gradle.log"
+
+      # Repeats the failure as a run annotation, which shows on the run's summary page and in the
+      # checks API, so the cause can be read without opening the full log.
+      - name: Summarise build failure
+        if: failure()
+        run: |
+          {
+            grep -E '^e: |: error: |FAILED$' "$RUNNER_TEMP/gradle.log" | head -25
+            grep -A4 -E 'FAILED$' "$RUNNER_TEMP/gradle.log" | grep -E 'Exception|Error|expected|but was' | head -15
+            sed -n '/What went wrong/,/^\* Try/p' "$RUNNER_TEMP/gradle.log" | head -25
+          } > "$RUNNER_TEMP/summary.txt" || true
+          msg="$(sed 's/%/%25/g' "$RUNNER_TEMP/summary.txt" | sed ':a;N;$!ba;s/\n/%0A/g')"
+          echo "::error title=Build failed::${msg:-No error lines found in the Gradle log}"
 
       - name: Sign APK
         if: env.HAS_SIGNING_KEY == 'true'

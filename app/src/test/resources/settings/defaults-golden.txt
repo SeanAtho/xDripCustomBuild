@@ -8,6 +8,7 @@ accept_external_status=Boolean:true
 accept_nsclient_sgv=Boolean:true
 accept_nsclient_treatments=Boolean:true
 accept_remote_snoozes=Boolean:false
+accept_tasker_commands=Boolean:false
 act_as_motion_master=Boolean:false
 aggressive_service_restart=Boolean:true
 alert_audio_focus=String:AUDIOFOCUS_NONE

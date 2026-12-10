@@ -86,7 +86,9 @@ public final class FireReceiver extends BroadcastReceiver {
             // Fork: this receiver is exported without a permission, so any installed app (or anything
             // reaching the local web service's /tasker route) can send it commands. Ignore them all
             // unless the user has opted in.
-            if (!Pref.getBooleanDefaultFalse(PREF_ACCEPT_TASKER_COMMANDS)) {
+            // Read from the store the receiver resolves itself, as the snooze handling below does.
+            if (!PreferenceManager.getDefaultSharedPreferences(xdrip.getAppContext())
+                    .getBoolean(PREF_ACCEPT_TASKER_COMMANDS, false)) {
                 UserError.Log.uel(TAG, "Ignored a command from Tasker or another app. To allow it, turn on "
                         + "Settings > Less common settings > Inter-app settings > Accept Tasker commands");
                 return;
@@ -122,7 +124,7 @@ public final class FireReceiver extends BroadcastReceiver {
                         case "BG:":
 
                             // Fork: respect the same setting the NSClient and Aidex receivers already use
-                            if (!Pref.getBooleanDefaultFalse("accept_broadcast_calibrations")) {
+                            if (!prefs.getBoolean("accept_broadcast_calibrations", false)) {
                                 UserError.Log.uel(TAG, "Ignored a calibration from Tasker because Accept Calibrations is off");
                                 break;
                             }
