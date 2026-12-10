@@ -62,6 +62,20 @@ jobs:
           msg="$(sed 's/%/%25/g' "$RUNNER_TEMP/summary.txt" | sed ':a;N;$!ba;s/\n/%0A/g')"
           echo "::error title=Build failed::${msg:-No error lines found in the Gradle log}"
 
+      - name: Report APK size and GlucoMate test results
+        run: |
+          python3 - <<'PY'
+          import glob, os, re
+          size = os.path.getsize(os.environ["UNSIGNED_APK"]) / 1048576
+          tests = failed = 0
+          for f in glob.glob("app/build/test-results/testProdReleaseUnitTest/TEST-*glucomate*.xml"):
+              head = open(f, encoding="utf-8").read(4000)
+              get = lambda name: int(re.search(name + r'="(\d+)"', head).group(1))
+              tests += get("tests")
+              failed += get("failures") + get("errors")
+          print(f"::notice title=Build summary::APK {size:.1f} MB. GlucoMate unit tests: {tests} run, {failed} failed.")
+          PY
+
       - name: Sign APK
         if: env.HAS_SIGNING_KEY == 'true'
         env:

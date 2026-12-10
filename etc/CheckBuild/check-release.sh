@@ -6,7 +6,8 @@ echo "APK doesn't exist"
 exit 5
 fi
 s=`du -B 1048576 "$f" | cut -f1 | tr -dc '0-9'`
-if [ $s -lt 15 ] || [ $s -gt 22 ]
+# Fork: upper bound raised from 22M for GlucoMate's Compose screens
+if [ $s -lt 15 ] || [ $s -gt 35 ]
 then
 echo "APK out of size range @ ${s}M"
 exit 5
