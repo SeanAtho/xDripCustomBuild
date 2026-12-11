@@ -470,7 +470,7 @@ public class BlueJayService extends JamBaseBluetoothSequencer {
                         final BgReading bgr = BgReading.bgReadingInsertFromG5(info.glucose, inboundTimestamp, "BlueJay");
                         try {
                             bgr.calculated_value_slope = info.getTrend() / Constants.MINUTE_IN_MS; // note this is different to the typical calculated slope, (normally delta)
-                            if (bgReading.calculated_value_slope == Double.NaN) {
+                            if (Double.isNaN(bgReading.calculated_value_slope)) { // Fork: was == Double.NaN, which is never true
                                 bgReading.hide_slope = true;
                             }
                         } catch (Exception e) {

@@ -36,6 +36,13 @@ import static com.eveningoutpost.dexdrip.models.Treatments.pushTreatmentSyncToWa
  */
 public class CareLinkDataProcessor {
 
+    // Fork: a finger BG of 0 or less is not a reading. The check used to be
+    // !getBloodGlucose().equals(0), which compares a Double with an Integer, is never true, and so
+    // imported zero readings as blood tests.
+    static boolean hasFingerBgValue(final Double bloodGlucose) {
+        return bloodGlucose != null && bloodGlucose > 0;
+    }
+
 
     private static final String TAG = "CareLinkFollowDP";
     private static final boolean D = false;
@@ -166,7 +173,7 @@ public class CareLinkDataProcessor {
                     //FINGER BG
                     if (marker.isBloodGlucose() && Pref.getBooleanDefaultFalse("clfollow_download_finger_bgs")) {
                         //check required values
-                        if (marker.getBloodGlucose() != null && !marker.getBloodGlucose().equals(0)) {
+                        if (hasFingerBgValue(marker.getBloodGlucose())) {
                             //new blood test
                             if (BloodTest.getForPreciseTimestamp(marker.getDate().getTime(), 10000) == null) {
                                 BloodTest.create(marker.getDate().getTime(), marker.getBloodGlucose(), SOURCE_CARELINK_FOLLOW);

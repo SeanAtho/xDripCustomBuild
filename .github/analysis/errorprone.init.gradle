@@ -1,0 +1,24 @@
+// Applies Google Error Prone to the phone app's Java compile, for the Code analysis workflow
+// only (passed with -I; normal builds never load it). Every finding is reported as a warning so
+// the compile finishes and the full list can be collected.
+initscript {
+    repositories { gradlePluginPortal() }
+    dependencies { classpath "net.ltgt.gradle:gradle-errorprone-plugin:4.1.0" }
+}
+
+allprojects {
+    if (path == ':app') {
+        apply plugin: net.ltgt.gradle.errorprone.ErrorPronePlugin
+        dependencies {
+            errorprone "com.google.errorprone:error_prone_core:2.36.0"
+        }
+        tasks.withType(JavaCompile).configureEach {
+            options.errorprone {
+                allErrorsAsWarnings = true
+                disableWarningsInGeneratedCode = true
+                excludedPaths = ".*/build/generated/.*"
+            }
+            options.compilerArgs += ['-Xmaxwarns', '100000']
+        }
+    }
+}

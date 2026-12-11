@@ -1,7 +1,7 @@
 name: Code analysis
 
-# Runs Android lint over the phone app and pushes the full report to the "analysis-results"
-# branch, so it can be read without signing in to view logs. Run it from the Actions tab
+# Runs Android lint and Google Error Prone over the phone app and pushes the full reports to
+# the "analysis-results" branch, so they can be read without signing in to view logs. Run it from the Actions tab
 # (Code analysis > Run workflow), or by pushing to the bugfixes branch.
 
 on:
@@ -34,12 +34,35 @@ jobs:
       - name: Run lint
         run: ./gradlew --no-daemon -Dorg.gradle.jvmargs=-Xmx6g :app:lintProdRelease -Dlint.baselines.continue=true || echo "LINT_EXIT=$?" >> "$GITHUB_ENV"
 
+      - name: Run Error Prone
+        env:
+          EP_JVM_ARGS: >-
+            -Xmx6g
+            --add-exports=jdk.compiler/com.sun.tools.javac.api=ALL-UNNAMED
+            --add-exports=jdk.compiler/com.sun.tools.javac.file=ALL-UNNAMED
+            --add-exports=jdk.compiler/com.sun.tools.javac.main=ALL-UNNAMED
+            --add-exports=jdk.compiler/com.sun.tools.javac.model=ALL-UNNAMED
+            --add-exports=jdk.compiler/com.sun.tools.javac.parser=ALL-UNNAMED
+            --add-exports=jdk.compiler/com.sun.tools.javac.processing=ALL-UNNAMED
+            --add-exports=jdk.compiler/com.sun.tools.javac.tree=ALL-UNNAMED
+            --add-exports=jdk.compiler/com.sun.tools.javac.util=ALL-UNNAMED
+            --add-opens=jdk.compiler/com.sun.tools.javac.code=ALL-UNNAMED
+            --add-opens=jdk.compiler/com.sun.tools.javac.comp=ALL-UNNAMED
+        run: |
+          ./gradlew --no-daemon -I .github/analysis/errorprone.init.gradle "-Dorg.gradle.jvmargs=$EP_JVM_ARGS" \
+            :app:compileProdReleaseJavaWithJavac 2>&1 | tee "$RUNNER_TEMP/errorprone.log" || true
+          grep -E '\.java:[0-9]+: (warning|error): \[' "$RUNNER_TEMP/errorprone.log" > "$RUNNER_TEMP/errorprone-findings.txt" || true
+          echo "::notice title=Error Prone::$(wc -l < "$RUNNER_TEMP/errorprone-findings.txt") findings"
+
       - name: Publish report to the analysis-results branch
+        if: always()
         run: |
           set -euo pipefail
           out="$RUNNER_TEMP/results"; mkdir -p "$out"
           cp app/build/reports/lint-results-prodRelease.xml "$out/lint-results.xml" 2>/dev/null || true
           cp app/build/reports/lint-results-prodRelease.sarif "$out/lint-results.sarif" 2>/dev/null || true
+          cp "$RUNNER_TEMP/errorprone-findings.txt" "$out/" 2>/dev/null || true
+          tail -c 200000 "$RUNNER_TEMP/errorprone.log" > "$out/errorprone-log-tail.txt" 2>/dev/null || true
           ls "$out"
           echo "Source commit: $GITHUB_SHA, lint exit: ${LINT_EXIT:-0}" > "$out/README.txt"
           cd "$out"

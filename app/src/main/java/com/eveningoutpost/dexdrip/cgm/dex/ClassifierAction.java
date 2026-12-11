@@ -62,7 +62,7 @@ public class ClassifierAction {
                             if (bgReading != null) {
                                 try {
                                     bgReading.calculated_value_slope = g7EGlucose.getTrend() / Constants.MINUTE_IN_MS; // note this is different to the typical calculated slope, (normally delta)
-                                    if (bgReading.calculated_value_slope == Double.NaN) {
+                                    if (Double.isNaN(bgReading.calculated_value_slope)) { // Fork: was == Double.NaN, which is never true
                                         bgReading.hide_slope = true;
                                     }
                                 } catch (Exception e) {
@@ -105,7 +105,7 @@ public class ClassifierAction {
                                 if (bgReading != null) {
                                     try {
                                         bgReading.calculated_value_slope = glucose.getTrend() / Constants.MINUTE_IN_MS; // note this is different to the typical calculated slope, (normally delta)
-                                        if (bgReading.calculated_value_slope == Double.NaN) {
+                                        if (Double.isNaN(bgReading.calculated_value_slope)) { // Fork: was == Double.NaN, which is never true
                                             bgReading.hide_slope = true;
                                         }
                                     } catch (Exception e) {
