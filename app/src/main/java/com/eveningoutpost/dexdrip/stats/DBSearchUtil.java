@@ -57,16 +57,17 @@ public class DBSearchUtil {
             String orderBy = ordered ? "calculated_value desc" : null;
 
             SQLiteDatabase db = Cache.openDatabase();
-            Cursor cur = db.query("bgreadings", new String[]{"timestamp", "calculated_value"}, "timestamp >= ? AND timestamp <=  ? AND calculated_value > ? AND snyced == 0", new String[]{"" + bounds.start, "" + bounds.stop, CUTOFF}, null, null, orderBy);
             List<BgReadingStats> readings = new Vector<BgReadingStats>();
-            BgReadingStats reading;
-            if (cur.moveToFirst()) {
-                do {
-                    reading = new BgReadingStats();
-                    reading.timestamp = (Long.parseLong(cur.getString(0)));
-                    reading.calculated_value = (Double.parseDouble(cur.getString(1)));
-                    readings.add(reading);
-                } while (cur.moveToNext());
+            try (Cursor cur = db.query("bgreadings", new String[]{"timestamp", "calculated_value"}, "timestamp >= ? AND timestamp <=  ? AND calculated_value > ? AND snyced == 0", new String[]{"" + bounds.start, "" + bounds.stop, CUTOFF}, null, null, orderBy)) { // Fork: close the cursor; it leaked on every stats refresh
+                BgReadingStats reading;
+                if (cur.moveToFirst()) {
+                    do {
+                        reading = new BgReadingStats();
+                        reading.timestamp = (Long.parseLong(cur.getString(0)));
+                        reading.calculated_value = (Double.parseDouble(cur.getString(1)));
+                        readings.add(reading);
+                    } while (cur.moveToNext());
+                }
             }
             return readings;
 
@@ -83,20 +84,21 @@ public class DBSearchUtil {
             String orderBy = ordered ? "calculated_value desc" : null;
 
             SQLiteDatabase db = Cache.openDatabase();
-            Cursor cur = db.query("bgreadings", new String[]{"timestamp", "calculated_value", "filtered_calculated_value"}, "timestamp >= ? AND timestamp <=  ? AND calculated_value > ? AND snyced == 0", new String[]{"" + bounds.start, "" + bounds.stop, CUTOFF}, null, null, orderBy);
             List<BgReadingStats> readings = new Vector<BgReadingStats>();
-            BgReadingStats reading;
-            if (cur.moveToFirst()) {
-                do {
-                    reading = new BgReadingStats();
-                    reading.timestamp = (Long.parseLong(cur.getString(0)));
+            try (Cursor cur = db.query("bgreadings", new String[]{"timestamp", "calculated_value", "filtered_calculated_value"}, "timestamp >= ? AND timestamp <=  ? AND calculated_value > ? AND snyced == 0", new String[]{"" + bounds.start, "" + bounds.stop, CUTOFF}, null, null, orderBy)) { // Fork: close the cursor; it leaked on every stats refresh
+                BgReadingStats reading;
+                if (cur.moveToFirst()) {
+                    do {
+                        reading = new BgReadingStats();
+                        reading.timestamp = (Long.parseLong(cur.getString(0)));
 
-                    reading.calculated_value = (Double.parseDouble(cur.getString(2)));
-                    if(reading.calculated_value == 0)
-                        reading.calculated_value = (Double.parseDouble(cur.getString(1)));
+                        reading.calculated_value = (Double.parseDouble(cur.getString(2)));
+                        if(reading.calculated_value == 0)
+                            reading.calculated_value = (Double.parseDouble(cur.getString(1)));
 
-                    readings.add(reading);
-                } while (cur.moveToNext());
+                        readings.add(reading);
+                    } while (cur.moveToNext());
+                }
             }
             return readings;
 

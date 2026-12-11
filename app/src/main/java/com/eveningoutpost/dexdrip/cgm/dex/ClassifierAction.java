@@ -1,5 +1,7 @@
 package com.eveningoutpost.dexdrip.cgm.dex;
 
+import androidx.annotation.VisibleForTesting;
+
 import static com.eveningoutpost.dexdrip.utilitymodels.Constants.HOUR_IN_MS;
 
 import com.eveningoutpost.dexdrip.g5model.BackFillRxMessage;
@@ -122,7 +124,8 @@ public class ClassifierAction {
         }
     }
 
-    private static void processBackfill() {
+    @VisibleForTesting
+    static void processBackfill() {
         UserError.Log.d(TAG, "Processing backfill");
         val decoded = stream.decode();
         stream.reset();
@@ -130,7 +133,11 @@ public class ClassifierAction {
             UserError.Log.d(TAG, "Backsie: " + backsie.getDextime());
             val time = DexTimeKeeper.fromDexTime(TXID, backsie.getDextime());
             val since = JoH.msSince(time);
-            if ((since > HOUR_IN_MS * 12) || (since < 0)) {
+            // Fork: a G7 (backfill control type 1) keeps 24 hours of readings, and the native collector
+            // already accepts G7 backfill up to 25 hours old. This path dropped anything over 12 hours,
+            // losing G7 readings the Dexcom app recovered after a long gap.
+            final long maxAge = lastType == 1 ? HOUR_IN_MS * 25 : HOUR_IN_MS * 12;
+            if ((since > maxAge) || (since < 0)) {
                 UserError.Log.wtf(TAG, "Backfill timestamp unrealistic: " + JoH.dateTimeText(time) + " (ignored)");
             } else {
                 if (BgReading.getForPreciseTimestamp(time, DexCollectionType.getCurrentDeduplicationPeriod()) == null) {

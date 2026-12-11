@@ -155,7 +155,9 @@ public class EmergencyAssistActivity extends BaseAppCompatActivity {
     public void chooseContact(View v) {
         if (checkContactsPermission()) {
             try {
-                final Intent intent = new Intent(Intent.ACTION_PICK, Uri.parse("content://contacts"));
+                // Fork: setType() clears the data URI, so the "content://contacts" URI given here was
+                // never used; the picker is chosen by the phone-number type alone, as before.
+                final Intent intent = new Intent(Intent.ACTION_PICK);
                 intent.setType(ContactsContract.CommonDataKinds.Phone.CONTENT_TYPE);
                 startActivityForResult(intent, CONTACT_REQUEST_CODE);
             } catch (ActivityNotFoundException e) {

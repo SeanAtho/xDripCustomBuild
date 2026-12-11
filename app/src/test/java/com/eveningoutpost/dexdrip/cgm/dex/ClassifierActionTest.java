@@ -40,6 +40,8 @@ public class ClassifierActionTest extends RobolectricTestWithConfig {
     public void tearDown() {
         BgReading.deleteALL();
         Sensor.stopSensor();
+        ClassifierAction.lastReadingTimestamp = 0; // shared with UiBasedCollector's de-duplication
+        ClassifierAction.action(ClassifierAction.CONNECT, new byte[]{1}); // clears the backfill stream
     }
 
     /** A G7 reading without a trend is saved with its arrow hidden. */
@@ -68,12 +70,68 @@ public class ClassifierActionTest extends RobolectricTestWithConfig {
         assertThat(reading.calculated_value_slope * Constants.MINUTE_IN_MS).isWithin(0.001).of(2.0);
     }
 
-    /** A G7 EGlucose message (opcode 0x4e) for a reading taken just now, calibration state OK. */
+    /**
+     * G7 backfill received in companion mode is kept up to 25 hours back, as the native collector
+     * allows; it used to be dropped after 12 hours.
+     */
+    @Test
+    public void g7BackfillFrom18HoursAgoIsKept() {
+        // :: Setup
+        final int clock = 200_000;                                  // transmitter seconds now
+        ClassifierAction.action(ClassifierAction.CONNECT, new byte[]{1});
+        ClassifierAction.action(ClassifierAction.CONTROL, g7Glucose(120, 0, clock));  // sets transmitter time
+        ClassifierAction.action(ClassifierAction.CONTROL, new byte[]{0x59, 0, 0, 0}); // G7 backfill control
+        ClassifierAction.action(ClassifierAction.BACKFILL, g7BackfillRecord(clock - 18 * 3600, 150));
+
+        // :: Act
+        ClassifierAction.processBackfill();
+
+        // :: Verify
+        final long expected = JoH.tsl() - 18 * Constants.HOUR_IN_MS;
+        final BgReading backfilled = BgReading.getForPreciseTimestamp(expected, Constants.MINUTE_IN_MS * 2, false);
+        assertThat(backfilled).isNotNull();
+        assertThat(backfilled.calculated_value).isEqualTo(150d);
+    }
+
+    /** G7 backfill older than 25 hours is still refused. */
+    @Test
+    public void g7BackfillFrom30HoursAgoIsIgnored() {
+        // :: Setup
+        final int clock = 200_000;
+        ClassifierAction.action(ClassifierAction.CONNECT, new byte[]{1});
+        ClassifierAction.action(ClassifierAction.CONTROL, g7Glucose(120, 0, clock));
+        ClassifierAction.action(ClassifierAction.CONTROL, new byte[]{0x59, 0, 0, 0});
+        ClassifierAction.action(ClassifierAction.BACKFILL, g7BackfillRecord(clock - 30 * 3600, 150));
+
+        // :: Act
+        ClassifierAction.processBackfill();
+
+        // :: Verify
+        final long expected = JoH.tsl() - 30 * Constants.HOUR_IN_MS;
+        assertThat(BgReading.getForPreciseTimestamp(expected, Constants.MINUTE_IN_MS * 2, false)).isNull();
+    }
+
+    /** One G7 backfill record: transmitter time, glucose, calibration state OK, extra byte, trend. */
+    private static byte[] g7BackfillRecord(final int dexTime, final int mgdl) {
+        final ByteBuffer record = ByteBuffer.allocate(9).order(ByteOrder.LITTLE_ENDIAN);
+        record.putInt(dexTime);
+        record.putShort((short) mgdl);
+        record.put((byte) 0x06);   // calibration state: OK
+        record.put((byte) 0);      // extra
+        record.put((byte) 0);      // trend
+        return record.array();
+    }
+
     private static byte[] g7Glucose(final int mgdl, final int trend) {
+        return g7Glucose(mgdl, trend, 100_000);
+    }
+
+    /** A G7 EGlucose message (opcode 0x4e) for a reading taken just now, calibration state OK. */
+    private static byte[] g7Glucose(final int mgdl, final int trend, final int clock) {
         final ByteBuffer packet = ByteBuffer.allocate(19).order(ByteOrder.LITTLE_ENDIAN);
         packet.put((byte) 0x4e);         // opcode
         packet.put((byte) 0);            // status
-        packet.putInt(100_000);          // transmitter clock, seconds
+        packet.putInt(clock);            // transmitter clock, seconds
         packet.putShort((short) 1);      // sequence
         packet.putShort((short) 0);      // unknown
         packet.putShort((short) 0);      // age of the reading, seconds

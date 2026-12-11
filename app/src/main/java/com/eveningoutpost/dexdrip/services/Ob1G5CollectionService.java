@@ -1534,14 +1534,15 @@ public class Ob1G5CollectionService extends G5BaseService {
         if (JoH.ratelimit("ob1-gatt-refresh", 60)) {
             if (Pref.getBoolean("use_gatt_refresh", true)) {
                 try {
-                    if (connection != null)
+                    if (connection != null) { // Fork: braces; the check used to cover only the log line
                         UserError.Log.d(TAG, "Trying gatt refresh queue");
-                    connection.queue((new GattRefreshOperation(0))).timeout(2, TimeUnit.SECONDS).subscribe(
-                            readValue -> {
-                                UserError.Log.d(TAG, "Refresh OK: " + readValue);
-                            }, throwable -> {
-                                UserError.Log.d(TAG, "Refresh exception: " + throwable);
-                            });
+                        connection.queue((new GattRefreshOperation(0))).timeout(2, TimeUnit.SECONDS).subscribe(
+                                readValue -> {
+                                    UserError.Log.d(TAG, "Refresh OK: " + readValue);
+                                }, throwable -> {
+                                    UserError.Log.d(TAG, "Refresh exception: " + throwable);
+                                });
+                    }
                 } catch (NullPointerException e) {
                     UserError.Log.d(TAG, "Probably harmless gatt refresh exception: " + e);
                 } catch (Exception e) {

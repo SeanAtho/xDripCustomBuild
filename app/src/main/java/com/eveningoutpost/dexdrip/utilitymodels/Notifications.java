@@ -841,7 +841,7 @@ public class Notifications extends IntentService {
         mBuilder.setVibrate(vibratePattern);
         mBuilder.setLights(0xff00ff00, 300, 1000);
         if(calibration_override_silent) {
-            mBuilder.setSound(Uri.parse(calibration_notification_sound), AudioAttributes.USAGE_ALARM);
+            mBuilder.setSound(Uri.parse(calibration_notification_sound), AudioManager.STREAM_ALARM); // Fork: takes a stream type; USAGE_ALARM had the same value (4)
         } else {
             mBuilder.setSound(Uri.parse(calibration_notification_sound));
         }

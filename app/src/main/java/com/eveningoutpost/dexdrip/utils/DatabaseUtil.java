@@ -273,6 +273,7 @@ public class DatabaseUtil {
                     } while (cur.moveToNext());
                 }
 
+                cur.close(); // Fork: each cursor was left open
                 //Extract Calibration-BG-Values
                 cur = db.query("Calibration", new String[]{"timestamp", "bg"}, "timestamp >= " + from, null, null, null, "timestamp ASC");
                 if (cur.moveToFirst()) {
@@ -286,6 +287,7 @@ public class DatabaseUtil {
                     } while (cur.moveToNext());
                 }
 
+                cur.close();
                 //Extract Treatment-Values
                 cur = db.query("Treatments", new String[]{"timestamp", "carbs", "insulin", "notes"}, "timestamp >= " + from, null, null, null, "timestamp ASC");
                 if (cur.moveToFirst()) {
@@ -304,6 +306,7 @@ public class DatabaseUtil {
                         }
                     } while (cur.moveToNext());
                 }
+                cur.close();
 
                 printStream.flush();
 
