@@ -1,0 +1,220 @@
+To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/8.14.3/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
+Daemon will be stopped at the end of the build 
+Configuration on demand is an incubating feature.
+
+> Configure project :app
+WARNING: Using flatDir should be avoided because it doesn't support any meta-data formats.
+WARNING: BuildType 'debug' is both debuggable and has 'isMinifyEnabled' set to true.
+All code optimizations and obfuscation are disabled for debuggable builds.
+WARNING: BuildType 'debug' is both debuggable and has 'isMinifyEnabled' set to true.
+All code optimizations and obfuscation are disabled for debuggable builds.
+WARNING: wearApp configuration is deprecated and planned to be removed in AGP 9.0. Please do not add any dependencies to it. 
+
+> Configure project :wear
+WARNING: Using flatDir should be avoided because it doesn't support any meta-data formats.
+
+> Task :libglupro:preBuild UP-TO-DATE
+> Task :wear:preBuild UP-TO-DATE
+> Task :ipluginda:preBuild UP-TO-DATE
+> Task :app:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :ipluginda:preReleaseBuild UP-TO-DATE
+> Task :libglupro:preReleaseBuild UP-TO-DATE
+> Task :app:preBuild UP-TO-DATE
+> Task :app:preProdReleaseBuild UP-TO-DATE
+> Task :wear:preProdReleaseBuild UP-TO-DATE
+> Task :libglupro:generateReleaseResValues UP-TO-DATE
+> Task :ipluginda:generateReleaseResValues UP-TO-DATE
+> Task :ipluginda:generateReleaseResources UP-TO-DATE
+> Task :libglupro:generateReleaseResources UP-TO-DATE
+> Task :ipluginda:packageReleaseResources UP-TO-DATE
+> Task :libglupro:packageReleaseResources UP-TO-DATE
+> Task :libli3:preBuild UP-TO-DATE
+> Task :libli3:preReleaseBuild UP-TO-DATE
+> Task :libkeks:preBuild UP-TO-DATE
+> Task :libkeks:preReleaseBuild UP-TO-DATE
+> Task :libkeks:generateReleaseResValues UP-TO-DATE
+> Task :libli3:generateReleaseResValues UP-TO-DATE
+> Task :libkeks:generateReleaseResources UP-TO-DATE
+> Task :libli3:generateReleaseResources UP-TO-DATE
+> Task :libkeks:packageReleaseResources UP-TO-DATE
+> Task :libli3:packageReleaseResources UP-TO-DATE
+> Task :localeapi:preBuild UP-TO-DATE
+> Task :localeapi:preReleaseBuild UP-TO-DATE
+> Task :ipluginda:writeReleaseAarMetadata UP-TO-DATE
+> Task :localeapi:generateReleaseResValues UP-TO-DATE
+> Task :libglupro:writeReleaseAarMetadata UP-TO-DATE
+> Task :libkeks:writeReleaseAarMetadata UP-TO-DATE
+> Task :libli3:writeReleaseAarMetadata UP-TO-DATE
+> Task :ipluginda:processReleaseNavigationResources UP-TO-DATE
+> Task :localeapi:generateReleaseResources UP-TO-DATE
+> Task :libglupro:processReleaseNavigationResources UP-TO-DATE
+> Task :libkeks:processReleaseNavigationResources UP-TO-DATE
+> Task :libli3:processReleaseNavigationResources UP-TO-DATE
+> Task :localeapi:packageReleaseResources UP-TO-DATE
+> Task :localeapi:writeReleaseAarMetadata UP-TO-DATE
+> Task :ipluginda:extractDeepLinksRelease UP-TO-DATE
+> Task :localeapi:processReleaseNavigationResources UP-TO-DATE
+> Task :libglupro:extractDeepLinksRelease UP-TO-DATE
+> Task :ipluginda:processReleaseManifest UP-TO-DATE
+> Task :libkeks:extractDeepLinksRelease UP-TO-DATE
+> Task :libglupro:processReleaseManifest UP-TO-DATE
+> Task :libli3:extractDeepLinksRelease UP-TO-DATE
+> Task :libkeks:processReleaseManifest UP-TO-DATE
+> Task :localeapi:extractDeepLinksRelease UP-TO-DATE
+> Task :libli3:processReleaseManifest UP-TO-DATE
+> Task :localeapi:processReleaseManifest UP-TO-DATE
+> Task :ipluginda:parseReleaseLocalResources UP-TO-DATE
+> Task :libglupro:parseReleaseLocalResources UP-TO-DATE
+> Task :ipluginda:generateReleaseRFile UP-TO-DATE
+> Task :libkeks:parseReleaseLocalResources UP-TO-DATE
+> Task :libglupro:generateReleaseRFile UP-TO-DATE
+> Task :wear:checkProdReleaseDuplicateClasses UP-TO-DATE
+> Task :libkeks:generateReleaseRFile UP-TO-DATE
+> Task :libli3:parseReleaseLocalResources UP-TO-DATE
+> Task :localeapi:parseReleaseLocalResources UP-TO-DATE
+> Task :localeapi:generateReleaseRFile UP-TO-DATE
+> Task :ipluginda:javaPreCompileRelease UP-TO-DATE
+> Task :libli3:generateReleaseRFile UP-TO-DATE
+> Task :libglupro:javaPreCompileRelease UP-TO-DATE
+> Task :ipluginda:compileReleaseJavaWithJavac UP-TO-DATE
+> Task :ipluginda:bundleLibCompileToJarRelease UP-TO-DATE
+> Task :libkeks:javaPreCompileRelease UP-TO-DATE
+> Task :wear:dataBindingMergeDependencyArtifactsProdRelease UP-TO-DATE
+> Task :libglupro:compileReleaseJavaWithJavac UP-TO-DATE
+> Task :libglupro:bundleLibCompileToJarRelease UP-TO-DATE
+> Task :libkeks:compileReleaseJavaWithJavac UP-TO-DATE
+> Task :wear:generateProdReleaseResValues UP-TO-DATE
+> Task :libli3:javaPreCompileRelease UP-TO-DATE
+> Task :libkeks:bundleLibCompileToJarRelease UP-TO-DATE
+> Task :localeapi:javaPreCompileRelease UP-TO-DATE
+> Task :wear:generateProdReleaseResources UP-TO-DATE
+> Task :localeapi:compileReleaseJavaWithJavac UP-TO-DATE
+> Task :localeapi:bundleLibCompileToJarRelease UP-TO-DATE
+> Task :libli3:compileReleaseJavaWithJavac UP-TO-DATE
+> Task :libli3:bundleLibCompileToJarRelease UP-TO-DATE
+> Task :app:dataBindingMergeDependencyArtifactsProdRelease UP-TO-DATE
+> Task :app:generateProdReleaseResValues UP-TO-DATE
+> Task :app:processProdReleaseGoogleServices UP-TO-DATE
+> Task :app:dataBindingTriggerProdRelease UP-TO-DATE
+> Task :wear:mergeProdReleaseResources UP-TO-DATE
+> Task :wear:dataBindingGenBaseClassesProdRelease UP-TO-DATE
+> Task :wear:dataBindingTriggerProdRelease UP-TO-DATE
+> Task :app:generateProdReleaseBuildConfig
+> Task :wear:generateProdReleaseBuildConfig
+> Task :app:checkProdReleaseAarMetadata UP-TO-DATE
+> Task :wear:javaPreCompileProdRelease UP-TO-DATE
+> Task :wear:checkProdReleaseAarMetadata UP-TO-DATE
+> Task :wear:processProdReleaseNavigationResources UP-TO-DATE
+> Task :wear:compileProdReleaseNavigationResources UP-TO-DATE
+> Task :wear:mapProdReleaseSourceSetPaths UP-TO-DATE
+> Task :wear:createProdReleaseCompatibleScreenManifests UP-TO-DATE
+> Task :wear:extractDeepLinksProdRelease UP-TO-DATE
+> Task :app:processProdReleaseNavigationResources FROM-CACHE
+> Task :app:compileProdReleaseNavigationResources UP-TO-DATE
+> Task :app:mapProdReleaseSourceSetPaths
+> Task :wear:processProdReleaseMainManifest UP-TO-DATE
+> Task :app:createProdReleaseCompatibleScreenManifests UP-TO-DATE
+> Task :wear:processProdReleaseManifest UP-TO-DATE
+> Task :app:extractDeepLinksProdRelease UP-TO-DATE
+> Task :wear:processProdReleaseManifestForPackage UP-TO-DATE
+> Task :app:javaPreCompileProdRelease UP-TO-DATE
+> Task :wear:processProdReleaseResources UP-TO-DATE
+> Task :wear:compileProdReleaseJavaWithJavac
+> Task :wear:mergeProdReleaseArtProfile UP-TO-DATE
+> Task :wear:extractProguardFiles UP-TO-DATE
+> Task :wear:mergeProdReleaseGeneratedProguardFiles UP-TO-DATE
+> Task :wear:processProdReleaseJavaRes UP-TO-DATE
+> Task :wear:mergeProdReleaseJavaResource UP-TO-DATE
+> Task :wear:mergeProdReleaseStartupProfile UP-TO-DATE
+> Task :wear:mergeProdReleaseShaders UP-TO-DATE
+> Task :wear:compileProdReleaseShaders NO-SOURCE
+> Task :wear:generateProdReleaseAssets UP-TO-DATE
+> Task :wear:mergeProdReleaseAssets UP-TO-DATE
+> Task :wear:compressProdReleaseAssets UP-TO-DATE
+> Task :wear:extractProdReleaseVersionControlInfo UP-TO-DATE
+> Task :wear:collectProdReleaseDependencies UP-TO-DATE
+> Task :wear:sdkProdReleaseDependencyData UP-TO-DATE
+> Task :wear:mergeProdReleaseJniLibFolders UP-TO-DATE
+> Task :wear:mergeProdReleaseNativeLibs NO-SOURCE
+> Task :wear:stripProdReleaseDebugSymbols NO-SOURCE
+> Task :wear:writeProdReleaseAppMetadata UP-TO-DATE
+> Task :wear:writeProdReleaseSigningConfigVersions UP-TO-DATE
+> Task :wear:expandProdReleaseArtProfileWildcards
+> Task :wear:minifyProdReleaseWithR8
+> Task :wear:convertShrunkResourcesToBinaryProdRelease UP-TO-DATE
+> Task :wear:optimizeProdReleaseResources UP-TO-DATE
+> Task :wear:compileProdReleaseArtProfile
+> Task :wear:packageProdRelease
+> Task :wear:createProdReleaseApkListingFileRedirect UP-TO-DATE
+> Task :app:handleProdReleaseMicroApk
+> Task :app:generateProdReleaseResources FROM-CACHE
+
+> Task :app:mergeProdReleaseResources
+/home/runner/work/xDripCustomBuild/xDripCustomBuild/app/src/main/res/values-pt/strings-pt.xml:763:4: Multiple substitutions specified in non-positional format of string resource string/set_pen_to_format. Did you mean to add the formatted="false" attribute?
+/home/runner/work/xDripCustomBuild/xDripCustomBuild/app/src/main/res/values/strings.xml:833:4: Multiple substitutions specified in non-positional format of string resource string/set_pen_to_format. Did you mean to add the formatted="false" attribute?
+/home/runner/work/xDripCustomBuild/xDripCustomBuild/app/src/main/res/values-ru/strings-ru.xml:781:4: Multiple substitutions specified in non-positional format of string resource string/set_pen_to_format. Did you mean to add the formatted="false" attribute?
+/home/runner/work/xDripCustomBuild/xDripCustomBuild/app/src/main/res/values-cs/strings-cs.xml:801:4: Multiple substitutions specified in non-positional format of string resource string/set_pen_to_format. Did you mean to add the formatted="false" attribute?
+/home/runner/work/xDripCustomBuild/xDripCustomBuild/app/src/main/res/values-uk/strings-uk.xml:791:4: Multiple substitutions specified in non-positional format of string resource string/set_pen_to_format. Did you mean to add the formatted="false" attribute?
+/home/runner/work/xDripCustomBuild/xDripCustomBuild/app/src/main/res/values-pt-rBR/strings-pt-rBR.xml:771:4: Multiple substitutions specified in non-positional format of string resource string/set_pen_to_format. Did you mean to add the formatted="false" attribute?
+/home/runner/work/xDripCustomBuild/xDripCustomBuild/app/src/main/res/values-ro/strings-ro.xml:797:4: Multiple substitutions specified in non-positional format of string resource string/set_pen_to_format. Did you mean to add the formatted="false" attribute?
+/home/runner/work/xDripCustomBuild/xDripCustomBuild/app/src/main/res/values-et/strings-et.xml:795:4: Multiple substitutions specified in non-positional format of string resource string/set_pen_to_format. Did you mean to add the formatted="false" attribute?
+/home/runner/work/xDripCustomBuild/xDripCustomBuild/app/src/main/res/values-it/strings-it.xml:800:4: Multiple substitutions specified in non-positional format of string resource string/set_pen_to_format. Did you mean to add the formatted="false" attribute?
+/home/runner/work/xDripCustomBuild/xDripCustomBuild/app/src/main/res/values-nl/strings-nl.xml:763:4: Multiple substitutions specified in non-positional format of string resource string/set_pen_to_format. Did you mean to add the formatted="false" attribute?
+/home/runner/work/xDripCustomBuild/xDripCustomBuild/app/src/main/res/values-lt/strings-lt.xml:801:4: Multiple substitutions specified in non-positional format of string resource string/set_pen_to_format. Did you mean to add the formatted="false" attribute?
+/home/runner/work/xDripCustomBuild/xDripCustomBuild/app/src/main/res/values-bg/strings-bg.xml:801:4: Multiple substitutions specified in non-positional format of string resource string/set_pen_to_format. Did you mean to add the formatted="false" attribute?
+/home/runner/work/xDripCustomBuild/xDripCustomBuild/app/src/main/res/values-sv/strings-sv.xml:800:4: Multiple substitutions specified in non-positional format of string resource string/set_pen_to_format. Did you mean to add the formatted="false" attribute?
+/home/runner/work/xDripCustomBuild/xDripCustomBuild/app/src/main/res/values-de/strings-de.xml:801:4: Multiple substitutions specified in non-positional format of string resource string/set_pen_to_format. Did you mean to add the formatted="false" attribute?
+/home/runner/work/xDripCustomBuild/xDripCustomBuild/app/src/main/res/values-pl/strings-pl.xml:792:4: Multiple substitutions specified in non-positional format of string resource string/set_pen_to_format. Did you mean to add the formatted="false" attribute?
+/home/runner/work/xDripCustomBuild/xDripCustomBuild/app/src/main/res/values-ko/strings-ko.xml:797:4: Multiple substitutions specified in non-positional format of string resource string/set_pen_to_format. Did you mean to add the formatted="false" attribute?
+/home/runner/work/xDripCustomBuild/xDripCustomBuild/app/src/main/res/values-zh-rTW/strings-zh-rTW.xml:801:4: Multiple substitutions specified in non-positional format of string resource string/set_pen_to_format. Did you mean to add the formatted="false" attribute?
+/home/runner/work/xDripCustomBuild/xDripCustomBuild/app/src/main/res/values-es/strings-es.xml:799:4: Multiple substitutions specified in non-positional format of string resource string/set_pen_to_format. Did you mean to add the formatted="false" attribute?
+/home/runner/work/xDripCustomBuild/xDripCustomBuild/app/src/main/res/values-nb/strings-nb.xml:801:4: Multiple substitutions specified in non-positional format of string resource string/set_pen_to_format. Did you mean to add the formatted="false" attribute?
+/home/runner/work/xDripCustomBuild/xDripCustomBuild/app/src/main/res/values-tr/strings-tr.xml:764:4: Multiple substitutions specified in non-positional format of string resource string/set_pen_to_format. Did you mean to add the formatted="false" attribute?
+/home/runner/work/xDripCustomBuild/xDripCustomBuild/app/src/main/res/values-he/strings-he.xml:804:4: Multiple substitutions specified in non-positional format of string resource string/set_pen_to_format. Did you mean to add the formatted="false" attribute?
+/home/runner/work/xDripCustomBuild/xDripCustomBuild/app/src/main/res/values-zh-rCN/strings-zh-rCN.xml:797:4: Multiple substitutions specified in non-positional format of string resource string/set_pen_to_format. Did you mean to add the formatted="false" attribute?
+/home/runner/work/xDripCustomBuild/xDripCustomBuild/app/src/main/res/values-fr/strings-fr.xml:800:4: Multiple substitutions specified in non-positional format of string resource string/set_pen_to_format. Did you mean to add the formatted="false" attribute?
+
+> Task :app:processProdReleaseMainManifest UP-TO-DATE
+> Task :app:processProdReleaseManifest UP-TO-DATE
+> Task :app:processProdReleaseManifestForPackage UP-TO-DATE
+> Task :app:dataBindingGenBaseClassesProdRelease UP-TO-DATE
+warn: removing resource com.eveningoutpost.dexdrip:string/are_you_sure_you_want_switch_parakeet_to_setup without required default value.
+warn: removing resource com.eveningoutpost.dexdrip:string/low_parakeet_battery without required default value.
+warn: removing resource com.eveningoutpost.dexdrip:string/nokeep_parakeet_as_it_is without required default value.
+warn: removing resource com.eveningoutpost.dexdrip:string/notify_when_parakeet_device_stops_checking_in without required default value.
+warn: removing resource com.eveningoutpost.dexdrip:string/parakeet_and_extra_features without required default value.
+warn: removing resource com.eveningoutpost.dexdrip:string/parakeet_battery without required default value.
+warn: removing resource com.eveningoutpost.dexdrip:string/parakeet_related_alerts without required default value.
+warn: removing resource com.eveningoutpost.dexdrip:string/parakeet_wifi without required default value.
+warn: removing resource com.eveningoutpost.dexdrip:string/raise_parakeet_notification_silently_when_charging without required default value.
+warn: removing resource com.eveningoutpost.dexdrip:string/send_parakeet_map_location_to_followers without required default value.
+warn: removing resource com.eveningoutpost.dexdrip:string/show_parakeet_map without required default value.
+warn: removing resource com.eveningoutpost.dexdrip:string/show_test_features without required default value.
+warn: removing resource com.eveningoutpost.dexdrip:string/switch_parakeet_to_setup_mode without required default value.
+warn: removing resource com.eveningoutpost.dexdrip:string/sync_parakeet_geolocation without required default value.
+warn: removing resource com.eveningoutpost.dexdrip:string/title_activity_maps without required default value.
+warn: removing resource com.eveningoutpost.dexdrip:string/yes_enter_setup_mode without required default value.
+
+> Task :app:processProdReleaseResources
+
+> Task :app:compileProdReleaseKotlin
+w: file:///home/runner/work/xDripCustomBuild/xDripCustomBuild/app/src/main/java/com/eveningoutpost/dexdrip/glucomate/viewmodel/GlucoMateViewModel.kt:192:84 'constructor(p0: String!, p1: String!): Locale' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/xDripCustomBuild/xDripCustomBuild/app/src/main/java/com/eveningoutpost/dexdrip/glucomate/viewmodel/GlucoMateViewModel.kt:208:99 'constructor(p0: String!, p1: String!): Locale' is deprecated. Deprecated in Java.
+
+> Task :app:compileProdReleaseJavaWithJavac
+Note: Some input files use or override a deprecated API.
+Note: Recompile with -Xlint:deprecation for details.
+Note: Some input files use unchecked or unsafe operations.
+Note: Recompile with -Xlint:unchecked for details.
+gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run_2-1796979251663.json
+
+[Incubating] Problems report is available at: file:///home/runner/work/xDripCustomBuild/xDripCustomBuild/build/reports/problems/problems-report.html
+
+Deprecated Gradle features were used in this build, making it incompatible with Gradle 9.0.
+
+You can use '--warning-mode all' to show the individual deprecation warnings and determine if they come from your own scripts or plugins.
+
+For more on this, please refer to https://docs.gradle.org/8.14.3/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
+
+BUILD SUCCESSFUL in 1m 27s
+124 actionable tasks: 13 executed, 2 from cache, 109 up-to-date
