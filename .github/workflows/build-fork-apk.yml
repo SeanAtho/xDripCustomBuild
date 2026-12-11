@@ -44,10 +44,18 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v4
 
+      # Robolectric downloads Android framework jars from Maven Central when tests start; keep
+      # them between runs so a Maven outage doesn't fail the build.
+      - uses: actions/cache@v4
+        with:
+          path: ~/.m2/repository/org/robolectric
+          key: robolectric-${{ hashFiles('**/build.gradle') }}
+          restore-keys: robolectric-
+
       - name: Build APK and run unit tests
         run: |
           set -o pipefail
-          ./gradlew --no-daemon assembleProdRelease testProdReleaseUnitTest 2>&1 | tee "$RUNNER_TEMP/gradle.log"
+          ./gradlew --no-daemon --continue assembleProdRelease testProdReleaseUnitTest 2>&1 | tee "$RUNNER_TEMP/gradle.log"
 
       # Repeats the failure as a run annotation, which shows on the run's summary page and in the
       # checks API, so the cause can be read without opening the full log.
