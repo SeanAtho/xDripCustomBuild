@@ -101,5 +101,47 @@ object HomeFormat {
     fun isCalibration(targetClassSimpleName: String?): Boolean =
         targetClassSimpleName in setOf("AddCalibration", "CalibrationOverride", "DoubleCalibrationActivity")
 
+    /** Health of one status line, matching xDrip's status page highlights. */
+    enum class Level { GOOD, NORMAL, NOTICE, BAD, CRITICAL }
+
+    // Lines from xDrip's Dexcom status page worth showing, with plainer names. The page's own
+    // names are fixed English strings in Ob1G5CollectionService.megaStatus().
+    private val COLLECTOR_LABELS = mapOf(
+        "Hunting Transmitter" to "Searching for transmitter",
+        "Turn Sound On!" to "Turn sound on",
+        "Hard Reset" to "Hard reset",
+        "Phone Service State" to "Collector",
+        "Bluetooth Link" to "Bluetooth link",
+        "Last Connected" to "Last connected",
+        "Time scanning" to "Time scanning",
+        "Scan Error" to "Scan error",
+        "Sensor Status" to "Sensor status",
+        "Brain State" to "Connection step",
+        "Buggy handset" to "Phone workaround",
+    )
+
+    /**
+     * Picks the connection lines from xDrip's Dexcom status page (name, value, level), in the
+     * page's order. The connection step is only shown when xDrip flags it (repeated errors).
+     */
+    fun collectorLines(items: List<Triple<String, String, Level>>): List<StatusLine> =
+        items.mapNotNull { (name, value, level) ->
+            val label = COLLECTOR_LABELS[name.trim()] ?: return@mapNotNull null
+            if (name.trim() == "Brain State" && level == Level.NORMAL) return@mapNotNull null
+            StatusLine(label, value.trim(), level)
+        }
+
+    /**
+     * How worrying the Nightscout queue is. Some items waiting between upload runs is normal;
+     * items waiting with no upload for 15 minutes is not.
+     * @param sinceSuccessMs time since the last successful upload, null if none since xDrip started
+     */
+    fun uploadLevel(pending: Int, sinceSuccessMs: Long?, errorSinceSuccess: Boolean): Level = when {
+        pending <= 0 -> Level.GOOD
+        sinceSuccessMs != null && sinceSuccessMs <= 15 * MINUTE -> Level.NORMAL
+        errorSinceSuccess -> Level.BAD
+        else -> Level.NOTICE
+    }
+
     private const val MINUTE = 60_000L
 }

@@ -291,6 +291,13 @@ public class UploaderQueue extends Model {
     }
 
 
+    // Fork: items of any type still waiting for the given upload circuit (for the home screen's status)
+    public static int getPendingCount(final long bitfield) {
+        fixUpTable();
+        final String b = Long.toString(bitfield);
+        return getCount(" where (bitfield_wanted & " + b + ") == " + b + " and (bitfield_complete & " + b + ") != " + b);
+    }
+
     private static int getCount(String where) {
         try {
             final String query = new Select("COUNT(*) as total").from(UploaderQueue.class).toSql();

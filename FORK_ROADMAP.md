@@ -45,6 +45,17 @@ Still to do:
 
 ## Bluetooth and connectivity
 
+Done (Dec 2026):
+- Upstream merged to 12 Dec, including the Home fix that only accepts voice and watch commands
+  sent by xDrip itself, and G7's harmless `34000100` packet no longer logged as an error.
+- Upstream PR #4810 (not yet merged upstream): when a G7 connection's service discovery comes back
+  without the CGM service, reconnect once straight away instead of waiting for the next reading.
+- Sensor tab shows phone Bluetooth, the Dexcom collector's own status lines (same as System
+  Status), and Nightscout's last upload, backlog and last error when upload is on.
+
+Next:
+- **Nightscout stalls after network changes** (upstream #1463, cause unconfirmed): if it happens,
+  capture logs, then consider evicting OkHttp's pooled connections on network change.
 - **BLE library:** RxAndroidBle 1.12.1 (2020). Newer releases fix GATT error handling and Android 14+ behaviour. Upgrade and test on each sensor type you use.
 - **Dexcom collector size:** `Ob1G5CollectionService` (2,630 lines) and `Ob1G5StateMachine` (2,184 lines). Change these only with logs from real sensor sessions.
 - **Gather evidence first.** Turn on xDrip's extra logging for a week, then target the reconnect and missed-reading cases that actually happen on your phone, rather than guessing.

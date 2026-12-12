@@ -12,6 +12,10 @@ import com.eveningoutpost.dexdrip.models.AlertType
 import com.eveningoutpost.dexdrip.models.BgReading
 import com.eveningoutpost.dexdrip.models.JoH
 import com.eveningoutpost.dexdrip.models.Sensor
+import com.eveningoutpost.dexdrip.services.Ob1G5CollectionService
+import com.eveningoutpost.dexdrip.utilitymodels.NightscoutUploader
+import com.eveningoutpost.dexdrip.utilitymodels.StatusItem
+import com.eveningoutpost.dexdrip.utilitymodels.UploaderQueue
 import com.eveningoutpost.dexdrip.utilitymodels.Constants
 import com.eveningoutpost.dexdrip.utilitymodels.Pref
 import com.eveningoutpost.dexdrip.utilitymodels.Unitized
@@ -43,6 +47,19 @@ data class NavAction(val label: String, val intent: Intent?, val targetClass: St
     val enabled: Boolean get() = intent != null
 }
 
+/** One line of connection status. [level] follows xDrip's own status page. */
+data class StatusLine(val label: String, val value: String, val level: HomeFormat.Level)
+
+/** Nightscout uploads, when they're switched on. Times are 0 when nothing happened since xDrip started. */
+data class UploadStatus(val lastSuccess: Long, val pending: Int, val lastError: String?, val lastErrorAt: Long)
+
+/** How the phone is talking to the sensor and to Nightscout. */
+data class LinkStatus(
+    val bluetoothOn: Boolean?,            // null when it can't be read
+    val collector: List<StatusLine>,      // xDrip's native Dexcom collector status, empty for other sources
+    val nightscout: UploadStatus?,        // null when Nightscout upload is off
+)
+
 data class HomeSnapshot(
     val glucose: GlucoseNow?,
     val chart: List<ChartPoint>,          // last 24 hours, oldest first
@@ -57,6 +74,7 @@ data class HomeSnapshot(
     val sensorActions: List<NavAction>,
     val alertActions: List<NavAction>,
     val toolActions: List<NavAction>,
+    val link: LinkStatus = LinkStatus(null, emptyList(), null),
     val loadedAt: Long,
 ) {
     /** A glucose value in the user's units, as text. */
@@ -96,6 +114,11 @@ object HomeRepository {
             sensorActions = nav.filter { HomeFormat.navGroup(it.targetClass) == HomeFormat.NavGroup.SENSOR || (it.intent == null) },
             alertActions = nav.filter { HomeFormat.navGroup(it.targetClass) == HomeFormat.NavGroup.ALERTS },
             toolActions = nav.filter { HomeFormat.navGroup(it.targetClass) == HomeFormat.NavGroup.TOOLS },
+            link = LinkStatus(
+                bluetoothOn = attempt(null) { bluetoothOn(context) },
+                collector = attempt(emptyList()) { collectorStatus() },
+                nightscout = attempt(null) { uploadStatus() },
+            ),
             loadedAt = now,
         )
     }
@@ -155,6 +178,37 @@ object HomeRepository {
             if (label == cannotCalibrate) NavAction(label, null, target)  // shown, but can't be tapped
             else NavAction(label, intent, target)
         }.filter { it.intent == null || HomeFormat.navGroup(it.targetClass) != HomeFormat.NavGroup.HIDDEN }
+    }
+
+    private fun bluetoothOn(context: Context): Boolean? {
+        val manager = context.getSystemService(Context.BLUETOOTH_SERVICE) as? android.bluetooth.BluetoothManager
+        return manager?.adapter?.isEnabled
+    }
+
+    /** The parts of xDrip's own Dexcom status page that say whether the link is healthy. */
+    private fun collectorStatus(): List<StatusLine> {
+        if (!Ob1G5CollectionService.usingCollector()) return emptyList()
+        return HomeFormat.collectorLines(Ob1G5CollectionService.megaStatus().orEmpty().map {
+            Triple(it.name ?: "", it.value ?: "", level(it.highlight))
+        })
+    }
+
+    private fun level(h: StatusItem.Highlight?): HomeFormat.Level = when (h) {
+        StatusItem.Highlight.GOOD -> HomeFormat.Level.GOOD
+        StatusItem.Highlight.NOTICE -> HomeFormat.Level.NOTICE
+        StatusItem.Highlight.BAD -> HomeFormat.Level.BAD
+        StatusItem.Highlight.CRITICAL -> HomeFormat.Level.CRITICAL
+        else -> HomeFormat.Level.NORMAL
+    }
+
+    private fun uploadStatus(): UploadStatus? {
+        if (!Pref.getBooleanDefaultFalse("cloud_storage_api_enable")) return null
+        return UploadStatus(
+            lastSuccess = NightscoutUploader.last_success_time.coerceAtLeast(0),
+            pending = UploaderQueue.getPendingCount(UploaderQueue.NIGHTSCOUT_RESTAPI),
+            lastError = NightscoutUploader.last_exception,
+            lastErrorAt = NightscoutUploader.last_exception_time.coerceAtLeast(0),
+        )
     }
 
     private inline fun <T> attempt(fallback: T, block: () -> T): T = try {

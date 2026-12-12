@@ -1,6 +1,7 @@
 package com.eveningoutpost.dexdrip.modernhome
 
 import com.eveningoutpost.dexdrip.modernhome.HomeFormat.Freshness
+import com.eveningoutpost.dexdrip.modernhome.HomeFormat.Level
 import com.eveningoutpost.dexdrip.modernhome.HomeFormat.NavGroup
 import com.eveningoutpost.dexdrip.modernhome.HomeFormat.Range
 import org.junit.Assert.assertEquals
@@ -76,6 +77,43 @@ class HomeFormatTest {
         assertEquals(NavGroup.TOOLS, HomeFormat.navGroup("StatsActivity"))
         assertEquals(NavGroup.HIDDEN, HomeFormat.navGroup("Home"))
         assertEquals(NavGroup.HIDDEN, HomeFormat.navGroup(null))
+    }
+
+    @Test fun `collector lines keep xDrip's order, rename, and drop the rest`() {
+        val lines = HomeFormat.collectorLines(listOf(
+            Triple("Phone Service State", "Got data 12:01", Level.GOOD),
+            Triple("Transmitter ID", "ABC123", Level.NORMAL),
+            Triple("Bluetooth Link", "Connected", Level.NORMAL),
+            Triple("Last Connected", "4 minutes ago ", Level.NORMAL),
+            Triple("Firmware Version", "1.2", Level.NORMAL),
+        ))
+        assertEquals(listOf(
+            StatusLine("Collector", "Got data 12:01", Level.GOOD),
+            StatusLine("Bluetooth link", "Connected", Level.NORMAL),
+            StatusLine("Last connected", "4 minutes ago", Level.NORMAL),
+        ), lines)
+    }
+
+    @Test fun `connection step only shows when xDrip flags errors`() {
+        assertTrue(HomeFormat.collectorLines(listOf(Triple("Brain State", "Sleeping", Level.NORMAL))).isEmpty())
+        assertEquals(listOf(StatusLine("Connection step", "Sleeping Errors: 3", Level.NOTICE)),
+            HomeFormat.collectorLines(listOf(Triple("Brain State", "Sleeping Errors: 3", Level.NOTICE))))
+    }
+
+    @Test fun `warnings from xDrip come through with their level`() {
+        val lines = HomeFormat.collectorLines(listOf(Triple("Hunting Transmitter", "Stay on this page", Level.CRITICAL)))
+        assertEquals(Level.CRITICAL, lines.single().level)
+        assertEquals("Searching for transmitter", lines.single().label)
+    }
+
+    @Test fun `upload levels`() {
+        assertEquals(Level.GOOD, HomeFormat.uploadLevel(0, null, errorSinceSuccess = true))
+        assertEquals(Level.NORMAL, HomeFormat.uploadLevel(3, 5 * minute, errorSinceSuccess = false))
+        assertEquals(Level.NORMAL, HomeFormat.uploadLevel(3, 15 * minute, errorSinceSuccess = true))
+        assertEquals(Level.BAD, HomeFormat.uploadLevel(40, 20 * minute, errorSinceSuccess = true))
+        assertEquals(Level.NOTICE, HomeFormat.uploadLevel(40, 20 * minute, errorSinceSuccess = false))
+        assertEquals(Level.BAD, HomeFormat.uploadLevel(2, null, errorSinceSuccess = true))
+        assertEquals(Level.NOTICE, HomeFormat.uploadLevel(2, null, errorSinceSuccess = false))
     }
 
     @Test fun `calibration entries`() {

@@ -61,6 +61,37 @@ fun freshnessColor(f: HomeFormat.Freshness, c: GlucoMateColors): Color = when (f
     HomeFormat.Freshness.STALE, HomeFormat.Freshness.NONE -> c.low
 }
 
+fun levelColor(level: HomeFormat.Level, c: GlucoMateColors): Color = when (level) {
+    HomeFormat.Level.GOOD -> c.inRange
+    HomeFormat.Level.NORMAL -> c.textDim
+    HomeFormat.Level.NOTICE -> c.high
+    HomeFormat.Level.BAD -> c.low
+    HomeFormat.Level.CRITICAL -> c.urgentLow
+}
+
+private fun levelWord(level: HomeFormat.Level): String? = when (level) {
+    HomeFormat.Level.GOOD -> "good"
+    HomeFormat.Level.NOTICE -> "needs attention"
+    HomeFormat.Level.BAD, HomeFormat.Level.CRITICAL -> "problem"
+    HomeFormat.Level.NORMAL -> null
+}
+
+/** A read-only status line: coloured dot, name, value. Values may run to several lines. */
+@Composable
+fun StatusRow(label: String, value: String, level: HomeFormat.Level) {
+    val c = GlucoMateTheme.colors
+    val spoken = listOfNotNull(label, value, levelWord(level)).joinToString(", ")
+    Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(horizontal = Space.lg, vertical = Space.xs)
+        .semantics(mergeDescendants = true) { contentDescription = spoken },
+        verticalAlignment = Alignment.CenterVertically) {
+        StatusDot(levelColor(level, c)); Spacer(Modifier.width(Space.md))
+        Text(label, fontSize = Type.body, color = c.textSecondary, modifier = Modifier.weight(0.45f))
+        Text(value, fontSize = Type.body, fontWeight = FontWeight.Medium,
+            color = if (level >= HomeFormat.Level.BAD) levelColor(level, c) else c.textPrimary,
+            modifier = Modifier.weight(0.55f), maxLines = 4, overflow = TextOverflow.Ellipsis)
+    }
+}
+
 @Composable
 fun StatusDot(color: Color, size: Int = 8) {
     Box(Modifier.size(size.dp).clip(CircleShape).background(color))

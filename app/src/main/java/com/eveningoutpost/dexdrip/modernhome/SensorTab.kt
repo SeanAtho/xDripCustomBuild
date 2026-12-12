@@ -2,6 +2,7 @@ package com.eveningoutpost.dexdrip.modernhome
 
 import android.content.Context
 import android.content.Intent
+import android.provider.Settings
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -77,6 +78,9 @@ fun SensorTab(snapshot: HomeSnapshot?, onOpen: (Intent) -> Unit) {
             }
         }
 
+        ConnectionCard(snapshot.link, onOpen)
+        snapshot.link.nightscout?.let { NightscoutCard(it, now, onOpen) }
+
         HomeCard("Sensor life") {
             val life = snapshot.sensor
             Column(Modifier.padding(horizontal = Space.lg, vertical = Space.sm)) {
@@ -124,3 +128,39 @@ fun SensorTab(snapshot: HomeSnapshot?, onOpen: (Intent) -> Unit) {
     }
 }
 
+
+/** Is the phone's Bluetooth on, and what xDrip's Dexcom collector says about the link. */
+@Composable
+private fun ConnectionCard(link: LinkStatus, onOpen: (Intent) -> Unit) {
+    if (link.bluetoothOn == null && link.collector.isEmpty()) return
+    val c = GlucoMateTheme.colors
+    val worst = (link.collector.map { it.level } + listOfNotNull(if (link.bluetoothOn == false) HomeFormat.Level.CRITICAL else null))
+        .maxOrNull() ?: HomeFormat.Level.NORMAL
+    HomeCard("Connection", titleColor = if (worst >= HomeFormat.Level.BAD) levelColor(worst, c) else null) {
+        when (link.bluetoothOn) {
+            false -> NavRow("Bluetooth is off", detail = "Your sensor can't send readings. Tap to turn it on.",
+                accent = c.urgentLow) { onOpen(Intent(Settings.ACTION_BLUETOOTH_SETTINGS)) }
+            true -> StatusRow("Phone Bluetooth", "On", HomeFormat.Level.GOOD)
+            null -> {}
+        }
+        link.collector.forEach { StatusRow(it.label, it.value, it.level) }
+    }
+}
+
+/** Whether readings are reaching Nightscout. Shown only when Nightscout upload is on. */
+@Composable
+private fun NightscoutCard(ns: UploadStatus, now: Long, onOpen: (Intent) -> Unit) {
+    val c = GlucoMateTheme.colors; val context = LocalContext.current
+    val sinceSuccess = if (ns.lastSuccess > 0) now - ns.lastSuccess else null
+    val errorSinceSuccess = ns.lastErrorAt > ns.lastSuccess && !ns.lastError.isNullOrBlank()
+    val level = HomeFormat.uploadLevel(ns.pending, sinceSuccess, errorSinceSuccess)
+    HomeCard("Nightscout", titleColor = if (level >= HomeFormat.Level.BAD) levelColor(level, c) else null) {
+        StatusRow("Last upload", sinceSuccess?.let { HomeFormat.ago(it) } ?: "None since xDrip started",
+            if (sinceSuccess == null && ns.pending > 0) level else HomeFormat.Level.NORMAL)
+        StatusRow("Waiting to send", if (ns.pending == 0) "Nothing" else "${ns.pending} item" + (if (ns.pending == 1) "" else "s"), level)
+        if (errorSinceSuccess) {
+            StatusRow("Last error", "${ns.lastError}\n${HomeFormat.ago(now - ns.lastErrorAt)}", HomeFormat.Level.BAD)
+        }
+        NavRow("Nightscout settings") { onOpen(HomeIntents.settings(context, "cloud_storage_api")) }
+    }
+}
