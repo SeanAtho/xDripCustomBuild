@@ -96,9 +96,7 @@ object HomeRepository {
     fun load(context: Context): HomeSnapshot {
         val now = JoH.tsl()
         val usingMgdl = attempt(true) { Unitized.usingMgDl() }
-        val toMgdl = if (usingMgdl) 1.0 else Constants.MMOLL_TO_MGDL
-        val low = attempt(70.0) { JoH.tolerantParseDouble(Pref.getString("lowValue", "70"), 70.0) * toMgdl }
-        val high = attempt(170.0) { JoH.tolerantParseDouble(Pref.getString("highValue", "170"), 170.0) * toMgdl }
+        val (low, high) = targetMgdl(usingMgdl)
         val nav = attempt(emptyList()) { navActions(context) }
         return HomeSnapshot(
             glucose = attempt(null) { glucoseNow() },
@@ -121,6 +119,15 @@ object HomeRepository {
             ),
             loadedAt = now,
         )
+    }
+
+    /** The user's low and high marks, in mg/dL. Shared with the reading notification and widget. */
+    @JvmStatic
+    fun targetMgdl(usingMgdl: Boolean = attempt(true) { Unitized.usingMgDl() }): Pair<Double, Double> {
+        val toMgdl = if (usingMgdl) 1.0 else Constants.MMOLL_TO_MGDL
+        val low = attempt(70.0) { JoH.tolerantParseDouble(Pref.getString("lowValue", "70"), 70.0) * toMgdl }
+        val high = attempt(170.0) { JoH.tolerantParseDouble(Pref.getString("highValue", "170"), 170.0) * toMgdl }
+        return low to high
     }
 
     private fun glucoseNow(): GlucoseNow? {

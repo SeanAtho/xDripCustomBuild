@@ -62,9 +62,23 @@ Next:
 
 ## Notifications
 
-`utilitymodels/Notifications.java` (1,113 lines), `AlertPlayer.java` and `NotificationChannels.java`. Candidates:
+`utilitymodels/Notifications.java` (1,113 lines), `AlertPlayer.java` and `NotificationChannels.java`.
 
-- Clearer, actionable alert notifications (snooze options, and the reason the alert fired)
+Done (Dec 2026):
+- **Reading notification** (`modernhome/ReadingNotification.kt`): coloured reading, arrow and
+  change, GlucoMate's insulin on board, a warning when readings stop, 3-hour graph when expanded.
+  Range colours pass 3:1 on light and dark shades. Falls back to the classic layout on any error,
+  since this notification also keeps the collector running. Setting: New-style reading notification.
+- **Lock screen:** a public version with only the reading, arrow and time, so a secure lock screen
+  shows the reading instead of hiding it. Setting: Show reading on lock screen (on by default).
+- **Glucose alerts:** title leads with the reading and arrow, the text says which level was crossed,
+  and three snooze buttons (short ones for lows, never over 30 min for urgent lows) go through
+  `AlertPlayer.Snooze`. Swiping away still applies the default snooze. Falls back to xDrip's own
+  wording and single button on any error.
+- **Glucose widget** (`modernhome/GlucoseWidget.kt`): 4 x 2, resizable; reading, arrow, change,
+  age, range and the last 3 hours. Widgets now refresh on new readings whichever xDrip widget you use.
+
+Next:
 - A per-alert-type channel layout, so Android's Do Not Disturb rules can be set sensibly
 - A test-alarm button for each alert, so you know an alert will actually sound
 

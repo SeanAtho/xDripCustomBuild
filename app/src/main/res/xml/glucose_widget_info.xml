@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Fork: the medium glucose widget, 4 x 2 cells by default and resizable. It is refreshed every
+     minute while the screen is on by WidgetUpdateService, like xDrip's other widgets. -->
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    android:description="@string/glucose_widget_description"
+    android:initialLayout="@layout/glucose_widget"
+    android:minWidth="250dp"
+    android:minHeight="110dp"
+    android:minResizeWidth="180dp"
+    android:minResizeHeight="90dp"
+    android:previewImage="@drawable/extended_appwidget_preview"
+    android:previewLayout="@layout/glucose_widget_preview"
+    android:resizeMode="horizontal|vertical"
+    android:targetCellWidth="4"
+    android:targetCellHeight="2"
+    android:updatePeriodMillis="1800000"
+    android:widgetCategory="home_screen" />

@@ -2,6 +2,7 @@ package com.eveningoutpost.dexdrip;
 
 import android.app.Service;
 import android.appwidget.AppWidgetManager;
+import com.eveningoutpost.dexdrip.modernhome.GlucoseWidget;
 import android.content.BroadcastReceiver;
 import android.content.ComponentName;
 import android.content.Context;
@@ -19,12 +20,19 @@ public class WidgetUpdateService extends Service {
 
     private boolean isRegistered = false;
 
+    // Fork: true when any of xDrip's widgets is on a home screen
+    public static boolean hasWidgets(final Context context) {
+        final AppWidgetManager manager = AppWidgetManager.getInstance(context);
+        return manager.getAppWidgetIds(new ComponentName(context, xDripWidget.class)).length > 0
+                || manager.getAppWidgetIds(new ComponentName(context, xDripWidgetExtended.class)).length > 0
+                || manager.getAppWidgetIds(new ComponentName(context, GlucoseWidget.class)).length > 0;
+    }
+
     public static void staticRefreshWidgets()
     {
         try {
             Context context = xdrip.getAppContext();
-            if (AppWidgetManager.getInstance(context).getAppWidgetIds(new ComponentName(context, xDripWidget.class)).length > 0
-                    || AppWidgetManager.getInstance(context).getAppWidgetIds(new ComponentName(context, xDripWidgetExtended.class)).length > 0) {
+            if (hasWidgets(context)) {
                 context.startService(new Intent(context, WidgetUpdateService.class));
             }
         } catch (Exception e)
@@ -122,5 +130,14 @@ public class WidgetUpdateService extends Service {
         intentExtended.setAction(AppWidgetManager.ACTION_APPWIDGET_UPDATE);
         intentExtended.putExtra(AppWidgetManager.EXTRA_APPWIDGET_IDS,idsExtended);
         sendBroadcast(intentExtended);
+
+        // Fork: the new-style glucose widget
+        final int[] idsGlucose = AppWidgetManager.getInstance(getApplication()).getAppWidgetIds(new ComponentName(getApplication(), GlucoseWidget.class));
+        if (idsGlucose.length > 0) {
+            final Intent intentGlucose = new Intent(this, GlucoseWidget.class);
+            intentGlucose.setAction(AppWidgetManager.ACTION_APPWIDGET_UPDATE);
+            intentGlucose.putExtra(AppWidgetManager.EXTRA_APPWIDGET_IDS, idsGlucose);
+            sendBroadcast(intentGlucose);
+        }
     }
 }

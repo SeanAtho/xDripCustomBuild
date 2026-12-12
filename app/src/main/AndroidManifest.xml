@@ -567,6 +567,20 @@
                 android:resource="@xml/x_drip_widget_info" />
         </receiver>
 
+        <!-- Fork: the medium glucose widget in the new home screen's style -->
+        <receiver
+            android:name=".modernhome.GlucoseWidget"
+            android:exported="false"
+            android:label="@string/glucose_widget_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/glucose_widget_info" />
+        </receiver>
+
         <receiver android:name=".xDripWidgetExtended">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />

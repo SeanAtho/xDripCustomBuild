@@ -125,7 +125,7 @@ public class BgSendQueue extends Model {
                     context.sendBroadcast(new Intent(Intents.ACTION_NEW_BG_ESTIMATE_NO_DATA));
                 }
 
-                if (AppWidgetManager.getInstance(context).getAppWidgetIds(new ComponentName(context, xDripWidget.class)).length > 0) {
+                if (WidgetUpdateService.hasWidgets(context)) { // Fork: any widget, not only the small one
                     //context.startService(new Intent(context, WidgetUpdateService.class));
                     JoH.startService(WidgetUpdateService.class);
                 }

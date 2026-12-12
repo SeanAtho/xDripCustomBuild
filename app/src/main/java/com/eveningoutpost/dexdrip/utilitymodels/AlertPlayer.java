@@ -26,6 +26,9 @@ import com.eveningoutpost.dexdrip.GcmActivity;
 import com.eveningoutpost.dexdrip.Home;
 import com.eveningoutpost.dexdrip.models.ActiveBgAlert;
 import com.eveningoutpost.dexdrip.models.AlertType;
+import com.eveningoutpost.dexdrip.modernhome.Glance;
+import com.eveningoutpost.dexdrip.modernhome.GlanceData;
+import com.eveningoutpost.dexdrip.modernhome.GlanceFormat;
 import com.eveningoutpost.dexdrip.models.JoH;
 import com.eveningoutpost.dexdrip.models.UserError;
 import com.eveningoutpost.dexdrip.models.UserError.Log;
@@ -49,6 +52,7 @@ import com.eveningoutpost.dexdrip.services.broadcastservice.Const;
 import com.eveningoutpost.dexdrip.xdrip;
 
 import java.util.Date;
+import java.util.List;
 
 import lombok.Getter;
 
@@ -550,6 +554,17 @@ public class AlertPlayer {
         return PendingIntent.getService(ctx, 0, intent, PendingIntent.FLAG_UPDATE_CURRENT);
     }
 
+    // Fork: a snooze button for a set number of minutes. Each button needs its own request code,
+    // or the system would merge their extras into one.
+    private PendingIntent snoozeIntent(Context ctx, int minsSinceStartPlaying, int snoozeMinutes, int button) {
+        final Intent intent = new Intent(ctx, SnoozeOnNotificationDismissService.class);
+        intent.putExtra("alertType", "bg_alerts");
+        intent.putExtra("raisedTimeStamp", JoH.tsl());
+        intent.putExtra("minsSinceStartPlaying", minsSinceStartPlaying);
+        intent.putExtra(SnoozeOnNotificationDismissService.EXTRA_SNOOZE_MINUTES, snoozeMinutes);
+        return PendingIntent.getService(ctx, 100 + button, intent, PendingIntent.FLAG_UPDATE_CURRENT);
+    }
+
     static private int getAlertProfile(Context ctx){
         SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(ctx);
         String profile = prefs.getString("bg_alert_profile", "ascending");
@@ -613,6 +628,16 @@ public class AlertPlayer {
         final String highlowLog = (alert.above ? "HIGH" : "LOW");
         String title = bgValue + " " + alert.name;
         String content = context.getString(R.string.bg_alert, highlow, bgValue, JoH.hourMinuteString());
+        // Fork: the reading first, then which alert and why it fired. Falls back to xDrip's own
+        // wording on any error, so an alert is never held up by it.
+        try {
+            final Glance glance = GlanceData.current(context);
+            final String arrow = (glance != null && !glance.getStale()) ? glance.getArrow() : "";
+            title = GlanceFormat.INSTANCE.alertTitle(bgValue != null ? bgValue : "", arrow, alert.name != null ? alert.name : "");
+            content = GlanceFormat.INSTANCE.alertReason(alert.above, alert.threshold, Unitized.usingMgDl()) + " · " + JoH.hourMinuteString();
+        } catch (Exception e) {
+            UserError.Log.e(TAG, "Alert wording fallback: " + e);
+        }
         String contentLog = "BG " + highlowLog + " ALERT: " + bgValue + "  (@" + JoH.hourMinuteString() + ")";
         final Intent intent = new Intent(context, SnoozeActivity.class);
 
@@ -622,6 +647,7 @@ public class AlertPlayer {
                 .setSmallIcon(R.drawable.ic_action_communication_invert_colors_on)
                 .setContentTitle(title)
                 .setContentText(content)
+                .setStyle(new NotificationCompat.BigTextStyle().bigText(content + "\nTap for more snooze options.")) // Fork
                 //.addAction(R.drawable.ic_action_communication_invert_colors_on, "SNOOZE", notificationIntent(context, intent))
                 .setContentIntent(notificationIntent(context, intent))
                 .setLocalOnly(localOnly)
@@ -629,11 +655,23 @@ public class AlertPlayer {
                 .setPriority(Pref.getBooleanDefaultFalse("high_priority_notifications") ? Notification.PRIORITY_MAX : Notification.PRIORITY_HIGH)
                 .setDeleteIntent(snoozeIntent(context, minsFromStartPlaying));
         if (Pref.getBoolean("show_buttons_in_alerts", true)) {
-            builder.addAction(
-                    R.drawable.alert_icon,
-                    context.getString(R.string.snooze_alert),
-                    snoozeIntent(context, minsFromStartPlaying)
-            );
+            // Fork: three snooze choices including the alert's own default (short ones for lows);
+            // tapping the notification still opens every snooze option
+            try {
+                final int defaultSnooze = alert.default_snooze != 0 ? alert.default_snooze : SnoozeActivity.getDefaultSnooze(alert.above);
+                final List<Integer> choices = GlanceFormat.INSTANCE.snoozeChoices(alert.above, AlertType.LOW_ALERT_55.equals(alert.uuid), defaultSnooze);
+                int button = 0;
+                for (final int mins : choices) {
+                    builder.addAction(
+                            R.drawable.alert_icon,
+                            context.getString(R.string.snooze_alert) + " " + GlanceFormat.INSTANCE.snoozeLabel(mins),
+                            snoozeIntent(context, minsFromStartPlaying, mins, ++button)
+                    );
+                }
+            } catch (Exception e) {
+                UserError.Log.e(TAG, "Snooze buttons fallback: " + e);
+                builder.addAction(R.drawable.alert_icon, context.getString(R.string.snooze_alert), snoozeIntent(context, minsFromStartPlaying));
+            }
         }
         boolean overrideSilent = alert.override_silent_mode;
         // We are going to create a log now corresponding to a notification that will be created.  It may be silent due to the volume profile or DND.

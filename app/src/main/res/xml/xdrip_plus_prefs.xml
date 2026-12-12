@@ -598,6 +598,17 @@
                 android:key="public_notifications"
                 android:summary="@string/summary_public_notifications"
                 android:title="@string/title_public_notifications" />
+            <!-- Fork: reading notification options -->
+            <CheckBoxPreference
+                android:defaultValue="true"
+                android:key="fork_reading_on_lock_screen"
+                android:summary="@string/summary_fork_reading_lock_screen"
+                android:title="@string/title_fork_reading_lock_screen" />
+            <CheckBoxPreference
+                android:defaultValue="true"
+                android:key="fork_reading_notification_new_style"
+                android:summary="@string/summary_fork_reading_new_style"
+                android:title="@string/title_fork_reading_new_style" />
             <CheckBoxPreference
                 android:defaultValue="true"
                 android:key="plus_show_reminders"

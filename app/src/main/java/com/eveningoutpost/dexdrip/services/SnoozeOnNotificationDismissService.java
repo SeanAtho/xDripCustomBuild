@@ -29,6 +29,7 @@ import com.eveningoutpost.dexdrip.xdrip;
 public class SnoozeOnNotificationDismissService extends IntentService {
     private final static String TAG = SnoozeOnNotificationDismissService.class.getSimpleName();
     private final static long MINIMUM_CANCEL_DELAY = 2 * Constants.SECOND_IN_MS;
+    public static final String EXTRA_SNOOZE_MINUTES = "snoozeMinutes"; // Fork
 
     public SnoozeOnNotificationDismissService() {
         super("SnoozeOnNotificationDismissService");
@@ -45,7 +46,7 @@ public class SnoozeOnNotificationDismissService extends IntentService {
         }
         Log.e(TAG, "Dismiss Snooze: " + alertType + " shown for: " + JoH.niceTimeScalar(time_showing));
         if (alertType.equals("bg_alerts") && (time_showing > MINIMUM_CANCEL_DELAY)) {
-            snoozeBgAlert();
+            snoozeBgAlert(intent != null ? intent.getIntExtra(EXTRA_SNOOZE_MINUTES, 0) : 0);
             return;
         }
 
@@ -63,7 +64,13 @@ public class SnoozeOnNotificationDismissService extends IntentService {
         }
     }
 
-    private void snoozeBgAlert() {
+    // Fork: snooze buttons on the alert ask for a set number of minutes; swiping the alert away
+    // asks for none and gets the default, as before
+    private void snoozeBgAlert(final int requestedMinutes) {
+        if (requestedMinutes > 0) {
+            AlertPlayer.getPlayer().Snooze(getApplicationContext(), Math.min(requestedMinutes, 720));
+            return;
+        }
         AlertType activeBgAlert = ActiveBgAlert.alertTypegetOnly();
 
         int snooze = 30;

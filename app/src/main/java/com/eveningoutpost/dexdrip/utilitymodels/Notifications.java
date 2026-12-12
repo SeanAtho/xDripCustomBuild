@@ -10,6 +10,9 @@ import android.content.Intent;
 import android.content.SharedPreferences;
 import android.graphics.Bitmap;
 import android.graphics.drawable.Icon;
+import com.eveningoutpost.dexdrip.modernhome.Glance;
+import com.eveningoutpost.dexdrip.modernhome.GlanceData;
+import com.eveningoutpost.dexdrip.modernhome.ReadingNotification;
 import android.media.AudioAttributes;
 import android.media.AudioManager;
 import android.media.MediaPlayer;
@@ -613,6 +616,7 @@ public class Notifications extends IntentService {
         }
 
         Bitmap numberIcon = null;
+        Icon lockScreenIcon = Icon.createWithResource(mContext, R.drawable.ic_action_communication_invert_colors_on); // Fork
 
         // in case the graphic crashes the system-ui we wont do it immediately after reboot so the
         // user has a chance to disable the feature
@@ -620,7 +624,10 @@ public class Notifications extends IntentService {
             if (NumberGraphic.numberIconEnabled()) {
                 if ((dg != null) && (!dg.isStale())) {
                     final Bitmap icon_bitmap = NumberGraphic.getSmallIconBitmap(dg.unitized);
-                    if (icon_bitmap != null) b.setSmallIcon(Icon.createWithBitmap(icon_bitmap));
+                    if (icon_bitmap != null) {
+                        lockScreenIcon = Icon.createWithBitmap(icon_bitmap);
+                        b.setSmallIcon(lockScreenIcon);
+                    }
                 }
             }
 
@@ -669,15 +676,35 @@ public class Notifications extends IntentService {
                         .setBackgroundColor(getCol(X.color_notification_chart_background))
                         .build();
 
-                RemoteViews collapsedViews = new RemoteViews(context.getPackageName(), R.layout.notification_bg_collapsed);
-                collapsedViews.setImageViewBitmap(R.id.notification_image, iconBitmap);
-                collapsedViews.setTextViewText(R.id.notification_title, titleString);
-                collapsedViews.setTextViewText(R.id.notification_summary, deltaString);
+                // Fork: the new layout (coloured reading, change, insulin on board), unless switched
+                // off. This notification also keeps the collector running, so any error here falls
+                // back to the classic layout rather than failing.
+                RemoteViews collapsedViews = null;
+                RemoteViews expandedViews = null;
+                if (ReadingNotification.newStyle()) {
+                    try {
+                        final Glance glance = GlanceData.current(mContext, true);
+                        if (glance != null) {
+                            collapsedViews = ReadingNotification.collapsed(mContext, glance, iconBitmap);
+                            expandedViews = ReadingNotification.expanded(mContext, glance, notifiationBitmap);
+                        }
+                    } catch (Exception e) {
+                        UserError.Log.e(TAG, "New-style notification fallback: " + e);
+                        collapsedViews = null;
+                        expandedViews = null;
+                    }
+                }
+                if (collapsedViews == null || expandedViews == null) {
+                    collapsedViews = new RemoteViews(context.getPackageName(), R.layout.notification_bg_collapsed);
+                    collapsedViews.setImageViewBitmap(R.id.notification_image, iconBitmap);
+                    collapsedViews.setTextViewText(R.id.notification_title, titleString);
+                    collapsedViews.setTextViewText(R.id.notification_summary, deltaString);
 
-                RemoteViews expandedViews = new RemoteViews(context.getPackageName(), R.layout.notification_bg_expanded);
-                expandedViews.setImageViewBitmap(R.id.notification_image, notifiationBitmap);
-                expandedViews.setTextViewText(R.id.notification_title, titleString);
-                expandedViews.setTextViewText(R.id.notification_summary, deltaString);
+                    expandedViews = new RemoteViews(context.getPackageName(), R.layout.notification_bg_expanded);
+                    expandedViews.setImageViewBitmap(R.id.notification_image, notifiationBitmap);
+                    expandedViews.setTextViewText(R.id.notification_title, titleString);
+                    expandedViews.setTextViewText(R.id.notification_summary, deltaString);
+                }
 
                 b.setStyle(customViewStyle)
                         .setCustomContentView(collapsedViews)
@@ -688,6 +715,17 @@ public class Notifications extends IntentService {
         b.setContentIntent(resultPendingIntent);
         b.setLocalOnly(true);
         b.setOnlyAlertOnce(true);
+
+        // Fork: a private notification is hidden on a secure lock screen; give it a short public
+        // version (reading, arrow and time only) unless that's switched off. With "public
+        // notifications" on, the whole notification already shows, as before.
+        if (!Pref.getBooleanDefaultFalse("public_notifications") && ReadingNotification.onLockScreen()) {
+            try {
+                b.setPublicVersion(ReadingNotification.lockScreenVersion(mContext, GlanceData.current(mContext), lockScreenIcon, NotificationChannels.ONGOING_CHANNEL));
+            } catch (Exception e) {
+                UserError.Log.e(TAG, "Could not make the lock screen version: " + e);
+            }
+        }
 
         // use a chip style notification if selected
         if (Build.VERSION.SDK_INT >= 36 && Pref.getBooleanDefaultFalse("ongoing_notification_aodchipstyle")) {

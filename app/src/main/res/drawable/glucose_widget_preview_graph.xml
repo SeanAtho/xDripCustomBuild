@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Fork: a sample glucose line for the widget picker's preview -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="240dp"
+    android:height="60dp"
+    android:viewportWidth="240"
+    android:viewportHeight="60">
+    <path
+        android:fillColor="#123DDC84"
+        android:pathData="M0,12 L240,12 L240,48 L0,48 Z" />
+    <path
+        android:pathData="M0,34 C30,36 45,14 70,10 C95,6 110,30 140,34 C170,38 190,26 215,30 C225,31 232,30 240,29"
+        android:strokeWidth="3"
+        android:strokeColor="#3DDC84"
+        android:strokeLineCap="round" />
+</vector>
