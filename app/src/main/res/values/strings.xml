@@ -1825,6 +1825,7 @@
     <string name="summary_accept_broadcast_snooze">Accept snoozes from other apps on this handset</string>
     <string name="title_accept_broadcast_snooze">Accept Local Broadcast</string>
     <string name="glucomate_app_name" translatable="false">GlucoMate</string>
+    <string name="modern_home_menu" translatable="false">New home screen</string>
     <string name="title_accept_tasker_commands">Accept Tasker commands</string>
     <string name="summary_accept_tasker_commands">Let Tasker, the local web service and other apps on this phone calibrate, snooze or turn off alerts, and restart xDrip. Leave off unless you use Tasker.</string>
     <string name="title_bg_compensate_noise">\u26A0 Smooth sensor noise</string>

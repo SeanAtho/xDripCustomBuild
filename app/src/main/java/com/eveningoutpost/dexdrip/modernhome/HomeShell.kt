@@ -1,0 +1,209 @@
+package com.eveningoutpost.dexdrip.modernhome
+
+import android.content.Intent
+import androidx.activity.compose.BackHandler
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.Menu
+import androidx.compose.material.icons.filled.Notifications
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.eveningoutpost.dexdrip.glucomate.ui.anim.reduceMotion
+import com.eveningoutpost.dexdrip.glucomate.ui.anim.rememberHaptics
+import com.eveningoutpost.dexdrip.glucomate.ui.screens.config.ConfigScreen
+import com.eveningoutpost.dexdrip.glucomate.ui.theme.GlucoMateTheme
+import com.eveningoutpost.dexdrip.glucomate.ui.theme.Radius
+import com.eveningoutpost.dexdrip.glucomate.ui.theme.Space
+import com.eveningoutpost.dexdrip.glucomate.ui.theme.Type
+import com.eveningoutpost.dexdrip.glucomate.viewmodel.GlucoMateViewModel
+
+enum class HomeTab(val label: String, val icon: ImageVector) {
+    TODAY("Today", Icons.Filled.Home),
+    LOG("Log", Icons.Filled.Add),
+    SENSOR("Sensor", Icons.Filled.Info),
+    ALERTS("Alerts", Icons.Filled.Notifications),
+    MORE("More", Icons.Filled.Menu),
+}
+
+/** What the shell asks its activity to do. */
+class HomeActions(
+    val open: (Intent) -> Unit,
+    val snooze: () -> Unit,
+    val quickEntry: () -> Unit,
+    val classicOnce: () -> Unit,
+    val classicAlways: () -> Unit,
+    val leave: () -> Unit,
+)
+
+/**
+ * Fork: the new home screen's frame. Five tabs on a bottom bar within thumb reach, each with
+ * an icon and a label; content scrolls above it. Back returns to Today, then leaves the app.
+ */
+@Composable
+fun HomeShell(homeVm: HomeViewModel, gmVm: GlucoMateViewModel, actions: HomeActions) {
+    val c = GlucoMateTheme.colors
+    var tab by rememberSaveable { mutableStateOf(HomeTab.TODAY) }
+    var logPage by rememberSaveable { mutableStateOf(LogPage.FOOD) }
+    var dosingSettings by rememberSaveable { mutableStateOf(false) }
+    val snapshot by homeVm.snapshot.collectAsState()
+    val iob by gmVm.iob.collectAsState()
+    val injections by gmVm.injections.collectAsState()
+    val hypoTimer by gmVm.hypoTimerRemaining.collectAsState()
+
+    val density = LocalDensity.current
+    val top = with(density) { WindowInsets.statusBars.getTop(this).toDp() }
+    val bottom = with(density) { WindowInsets.navigationBars.getBottom(this).toDp() }
+
+    BackHandler {
+        when {
+            dosingSettings -> dosingSettings = false
+            tab != HomeTab.TODAY -> tab = HomeTab.TODAY
+            else -> actions.leave()
+        }
+    }
+
+    Box(Modifier.fillMaxSize().background(c.background)) {
+        Column(Modifier.fillMaxSize()) {
+            Spacer(Modifier.height(top))
+            Header(if (dosingSettings) "Dose calculator" else tab.label, showBack = dosingSettings) { dosingSettings = false }
+            Box(Modifier.weight(1f)) {
+                // GlucoMate's own screens leave 90dp at the bottom for a bar; this bar is
+                // 78dp plus the system navigation area, so make up the difference.
+                val gmExtra = (bottom - 12.dp).coerceAtLeast(0.dp) + 4.dp
+                when {
+                    tab == HomeTab.MORE && dosingSettings -> Box(Modifier.padding(bottom = gmExtra)) { DosingSettings(gmVm) }
+                    tab == HomeTab.LOG -> Box(Modifier.padding(bottom = gmExtra)) { LogTab(gmVm, logPage, { logPage = it }, actions.quickEntry) }
+                    else -> Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())
+                        .padding(horizontal = Space.lg).padding(bottom = 78.dp + bottom + Space.lg)) {
+                        when (tab) {
+                            HomeTab.TODAY -> TodayTab(snapshot, iob, injections, hypoTimer,
+                                onLog = { logPage = LogPage.FOOD; tab = HomeTab.LOG },
+                                onSensor = { tab = HomeTab.SENSOR },
+                                onOpen = actions.open, onSnooze = actions.snooze,
+                                onStartHypoTimer = gmVm::startHypoTimer, onCancelHypoTimer = gmVm::cancelHypoTimer)
+                            HomeTab.SENSOR -> SensorTab(snapshot, actions.open)
+                            HomeTab.ALERTS -> AlertsTab(snapshot, actions.open)
+                            HomeTab.MORE -> MoreTab(snapshot, actions.open, { dosingSettings = true }, actions.classicOnce, actions.classicAlways)
+                            HomeTab.LOG -> {}
+                        }
+                    }
+                }
+            }
+        }
+        BottomBar(tab, bottom, Modifier.align(Alignment.BottomCenter)) {
+            if (it != tab) { tab = it; dosingSettings = false }
+        }
+    }
+}
+
+@Composable
+private fun Header(title: String, showBack: Boolean, onBack: () -> Unit) {
+    val c = GlucoMateTheme.colors
+    Row(Modifier.fillMaxWidth().heightIn(min = 52.dp).padding(horizontal = Space.lg), verticalAlignment = Alignment.CenterVertically) {
+        if (showBack) {
+            Box(Modifier.size(48.dp).clip(RoundedCornerShape(Radius.pill)).clickable(onClick = onBack)
+                .semantics { role = Role.Button; contentDescription = "Back" }, contentAlignment = Alignment.Center) {
+                Text("‹", fontSize = 28.sp, color = c.textPrimary)
+            }
+            Spacer(Modifier.width(Space.xs))
+        }
+        Column {
+            Text("XDRIP+", fontSize = 9.sp, color = c.textDim, letterSpacing = 2.5.sp, fontWeight = FontWeight.SemiBold)
+            Text(title, fontSize = 22.sp, fontWeight = FontWeight.SemiBold, color = c.textPrimary, modifier = Modifier.semantics { heading() })
+        }
+    }
+}
+
+@Composable
+private fun DosingSettings(vm: GlucoMateViewModel) {
+    val settings by vm.settings.collectAsState()
+    val latestReading by vm.latestReading.collectAsState()
+    val readings by vm.recentReadings.collectAsState()
+    val exportPath by vm.exportPath.collectAsState()
+    val foodsMessage by vm.foodsMessage.collectAsState()
+    ConfigScreen(settings, vm::updateSettings, vm.appPackageName, latestReading?.timestamp, readings.size,
+        onExportCSV = vm::exportCSV, exportPath = exportPath, onExportFoods = vm::exportFoodsTo,
+        onImportFoods = vm::importFoodsFrom, foodsMessage = foodsMessage)
+}
+
+@Composable
+private fun BottomBar(tab: HomeTab, systemInset: androidx.compose.ui.unit.Dp, modifier: Modifier, onSelect: (HomeTab) -> Unit) {
+    val c = GlucoMateTheme.colors; val rm = reduceMotion(); val haptics = rememberHaptics()
+    Column(modifier.fillMaxWidth().background(c.background).padding(horizontal = Space.md).padding(top = 6.dp, bottom = systemInset + 6.dp)) {
+        Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(Radius.lg + 2.dp)).background(c.card)
+            .border(1.dp, c.border, RoundedCornerShape(Radius.lg + 2.dp)).padding(4.dp)) {
+            BoxWithConstraints(Modifier.fillMaxWidth().height(58.dp)) {
+                val cell = maxWidth / HomeTab.entries.size
+                val target = cell * tab.ordinal
+                val x by animateDpAsState(target, spring(dampingRatio = 0.82f, stiffness = Spring.StiffnessMediumLow), label = "homeTab")
+                Box(Modifier.offset(x = if (rm) target else x).width(cell).fillMaxHeight().clip(RoundedCornerShape(Radius.md)).background(c.elevated))
+                Row(Modifier.fillMaxSize()) {
+                    HomeTab.entries.forEach { t ->
+                        val active = t == tab
+                        Column(Modifier.weight(1f).fillMaxHeight().clip(RoundedCornerShape(Radius.md))
+                            .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {
+                                if (!active) haptics.tick(); onSelect(t)
+                            }
+                            .semantics { role = Role.Tab; selected = active; contentDescription = t.label },
+                            horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+                            Icon(t.icon, contentDescription = null, tint = if (active) c.textPrimary else c.textDim, modifier = Modifier.size(22.dp))
+                            Spacer(Modifier.height(2.dp))
+                            Text(t.label, fontSize = Type.captionSm, fontWeight = FontWeight.SemiBold, color = if (active) c.textPrimary else c.textDim)
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

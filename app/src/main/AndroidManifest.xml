@@ -950,6 +950,14 @@
             android:name=".watch.thinjam.BlueJayService"
             android:foregroundServiceType="connectedDevice|location" />
         <service android:name=".cgm.webfollow.WebFollowService" />
+        <!-- Fork: the new home screen, opened by Home after its start-up work -->
+        <activity
+            android:name=".modernhome.ModernHomeActivity"
+            android:exported="false"
+            android:launchMode="singleTop"
+            android:label="@string/app_name_launcher"
+            android:theme="@style/Theme.GlucoMate" />
+
         <!-- Fork: GlucoMate's screens, with their own launcher icon -->
         <activity
             android:name=".glucomate.GlucoMateActivity"

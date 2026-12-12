@@ -59,9 +59,33 @@ Still to do:
 
 ## UI and UX
 
-- `Home.java` is 3,872 lines and `Preferences.java` 3,373 lines. Split screens out of them before redesigning anything.
-- **UI library versions:** AppCompat 1.0.0 and Material 1.1.0 (2019). Moving to Material 3 starts with updating these.
-- Start with the screens you use daily (home graph, treatment entry, alert list). The settings tree is deep, so add search or a "my settings" shortcut page.
+**New home screen (done, in `modernhome/`).** A Compose screen in GlucoMate's design system with
+five labelled tabs on a bottom bar: Today, Log, Sensor, Alerts and More.
+
+- **Today:** large glucose value, trend arrow and change, how old the reading is (struck through
+  with "check sensor" once it's over 15 minutes old), insulin on board, last carbs, sensor time
+  left, a 3/6/12/24 h chart with the target band and treatments, time in range, the 15-minute
+  low re-check timer, and the main actions at the bottom.
+- **Log:** GlucoMate's food and dose screens, plus Quick entry for xDrip's keypad.
+- **Sensor:** data source and whether readings are arriving, sensor life, and xDrip's own sensor
+  actions under xDrip's own rules (taken from its navigation menu, so a G7 never offers Stop).
+- **Alerts:** what's on or snoozed until when, a banner while an alert sounds, and the snooze,
+  alert-level and alarm screens.
+- **More:** search across all settings first, then settings grouped by task. Every link opens the
+  existing xDrip settings screen, so no setting moved. Dose calculator settings live here too.
+
+How it fits in: classic `Home` is still the launcher entry and still does all its start-up work,
+then hands over (`ModernHomeActivity.handOff`). It stays on the classic screen when the licence
+hasn't been accepted, before the first reading (first-run guidance lives there), when an intent
+carries a request only Home handles (voice, watch treatments, snooze dialogs, meter
+calibration...), and after More > Open the classic xDrip screen. "Always use the classic screen"
+turns it off; the classic menu's "New home screen" turns it back on. Collectors, alerts, sync and
+Nightscout/AAPS are untouched: the new screen only reads xDrip's state and opens its screens.
+
+Next:
+- `Home.java` is 3,900 lines and `Preferences.java` 3,400 lines. Split them before going further.
+- **UI library versions:** AppCompat 1.0.0 and Material 1.1.0 (2019) on the classic screens.
+- Bring treatment editing, backup/restore and the stats screens into the new style.
 
 ## The big decision: `targetSdkVersion 26`
 

@@ -1,5 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <menu xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Fork: back to the new home screen -->
+    <item android:id="@+id/open_modern_home"
+        android:title="@string/modern_home_menu"
+        android:checkable="false"
+        android:orderInCategory="0"
+        android:visible="true"
+        android:onClick="openModernHome"
+        android:showAsAction="never"/>
+
     <!-- Fork: GlucoMate's dose, food and settings screens -->
     <item android:id="@+id/open_glucomate"
         android:title="@string/glucomate_app_name"

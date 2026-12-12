@@ -1,0 +1,166 @@
+package com.eveningoutpost.dexdrip.modernhome
+
+import android.content.Context
+import android.content.Intent
+import androidx.preference.PreferenceManager
+import com.eveningoutpost.dexdrip.BestGlucose
+import com.eveningoutpost.dexdrip.NavDrawerBuilder
+import com.eveningoutpost.dexdrip.R
+import com.eveningoutpost.dexdrip.g5model.SensorDays
+import com.eveningoutpost.dexdrip.models.ActiveBgAlert
+import com.eveningoutpost.dexdrip.models.AlertType
+import com.eveningoutpost.dexdrip.models.BgReading
+import com.eveningoutpost.dexdrip.models.JoH
+import com.eveningoutpost.dexdrip.models.Sensor
+import com.eveningoutpost.dexdrip.utilitymodels.Constants
+import com.eveningoutpost.dexdrip.utilitymodels.Pref
+import com.eveningoutpost.dexdrip.utilitymodels.Unitized
+import com.eveningoutpost.dexdrip.utils.DexCollectionType
+
+/** Fork: the latest glucose as xDrip displays it everywhere (BestGlucose.getDisplayGlucose). */
+data class GlucoseNow(
+    val text: String,          // value in the user's units, e.g. "6.4"
+    val mgdl: Double,
+    val arrow: String,         // unicode trend arrow
+    val delta: String,         // e.g. "+0.1", in the user's units
+    val trendName: String,     // e.g. "Flat", for screen readers
+    val timestamp: Long,
+    val stale: Boolean,
+)
+
+data class ChartPoint(val t: Long, val mgdl: Double)
+
+data class SensorLife(
+    val known: Boolean,        // xDrip knows this sensor's lifetime (native Dexcom, Libre...)
+    val startedAt: Long,       // 0 when unknown
+    val remainingMs: Long,
+)
+
+data class SnoozeState(val allUntil: Long, val lowUntil: Long, val highUntil: Long)
+
+/** An entry from xDrip's own navigation menu: the same screens and the same rules for when they apply. */
+data class NavAction(val label: String, val intent: Intent?, val targetClass: String?) {
+    val enabled: Boolean get() = intent != null
+}
+
+data class HomeSnapshot(
+    val glucose: GlucoseNow?,
+    val chart: List<ChartPoint>,          // last 24 hours, oldest first
+    val usingMgdl: Boolean,
+    val lowMgdl: Double,
+    val highMgdl: Double,
+    val collector: String,
+    val transmitterId: String,
+    val sensor: SensorLife,
+    val snooze: SnoozeState,
+    val alertSounding: String?,           // name of the alert sounding now, if any
+    val sensorActions: List<NavAction>,
+    val alertActions: List<NavAction>,
+    val toolActions: List<NavAction>,
+    val loadedAt: Long,
+) {
+    /** A glucose value in the user's units, as text. */
+    fun format(mgdl: Double): String =
+        if (usingMgdl) mgdl.toInt().toString() else String.format(java.util.Locale.getDefault(), "%.1f", mgdl * Constants.MGDL_TO_MMOLL)
+
+    val unitLabel: String get() = if (usingMgdl) "mg/dL" else "mmol/L"
+}
+
+/**
+ * Fork: reads what the new home screen shows from xDrip's own state. Each part is read on its
+ * own so one failure (a missing sensor, a busy database) can't blank the whole screen.
+ * Touches the database: call off the main thread.
+ */
+object HomeRepository {
+
+    private const val DAY = 86_400_000L
+
+    fun load(context: Context): HomeSnapshot {
+        val now = JoH.tsl()
+        val usingMgdl = attempt(true) { Unitized.usingMgDl() }
+        val toMgdl = if (usingMgdl) 1.0 else Constants.MMOLL_TO_MGDL
+        val low = attempt(70.0) { JoH.tolerantParseDouble(Pref.getString("lowValue", "70"), 70.0) * toMgdl }
+        val high = attempt(170.0) { JoH.tolerantParseDouble(Pref.getString("highValue", "170"), 170.0) * toMgdl }
+        val nav = attempt(emptyList()) { navActions(context) }
+        return HomeSnapshot(
+            glucose = attempt(null) { glucoseNow() },
+            chart = attempt(emptyList()) { chart(now - DAY) },
+            usingMgdl = usingMgdl,
+            lowMgdl = low,
+            highMgdl = high,
+            collector = attempt("") { DexCollectionType.getBestCollectorHardwareName() },
+            transmitterId = attempt("") { Pref.getString("dex_txid", "") },
+            sensor = attempt(SensorLife(false, 0, 0)) { sensorLife() },
+            snooze = attempt(SnoozeState(0, 0, 0)) { snooze(context) },
+            alertSounding = attempt(null) { alertSounding() },
+            sensorActions = nav.filter { HomeFormat.navGroup(it.targetClass) == HomeFormat.NavGroup.SENSOR || (it.intent == null) },
+            alertActions = nav.filter { HomeFormat.navGroup(it.targetClass) == HomeFormat.NavGroup.ALERTS },
+            toolActions = nav.filter { HomeFormat.navGroup(it.targetClass) == HomeFormat.NavGroup.TOOLS },
+            loadedAt = now,
+        )
+    }
+
+    private fun glucoseNow(): GlucoseNow? {
+        val dg = BestGlucose.getDisplayGlucose() ?: return null
+        if (dg.mgdl <= 0 || dg.timestamp <= 0) return null
+        return GlucoseNow(
+            text = dg.unitized,
+            mgdl = dg.mgdl,
+            arrow = dg.delta_arrow ?: "",
+            delta = dg.unitized_delta_no_units ?: "",
+            trendName = dg.delta_name ?: "",
+            timestamp = dg.timestamp,
+            stale = dg.isStale,
+        )
+    }
+
+    private fun chart(since: Long): List<ChartPoint> =
+        BgReading.latestForGraph(2000, since).orEmpty()
+            .filter { it.calculated_value > 0 }
+            .map { ChartPoint(it.timestamp, it.calculated_value) }
+            .sortedBy { it.t }
+
+    private fun sensorLife(): SensorLife {
+        val days = SensorDays.get()
+        if (days.isValid) {
+            val start = days.start
+            if (start > 0) return SensorLife(true, start, days.remainingSensorPeriodInMs)
+        }
+        val sensor = Sensor.currentSensor()
+        return SensorLife(false, sensor?.started_at ?: 0L, 0L)
+    }
+
+    private fun snooze(context: Context): SnoozeState {
+        val prefs = PreferenceManager.getDefaultSharedPreferences(context)
+        return SnoozeState(
+            prefs.getLong("alerts_disabled_until", 0),
+            prefs.getLong("low_alerts_disabled_until", 0),
+            prefs.getLong("high_alerts_disabled_until", 0),
+        )
+    }
+
+    private fun alertSounding(): String? {
+        if (!ActiveBgAlert.currentlyAlerting()) return null
+        val active = ActiveBgAlert.getOnly() ?: return null
+        return AlertType.get_alert(active.alert_uuid)?.name ?: "Glucose alert"
+    }
+
+    private fun navActions(context: Context): List<NavAction> {
+        val builder = NavDrawerBuilder(context)
+        val cannotCalibrate = context.getString(R.string.cannot_calibrate_right_now)
+        return builder.nav_drawer_options.indices.map { i ->
+            val label = builder.nav_drawer_options[i]
+            val intent = builder.nav_drawer_intents.getOrNull(i)
+            val target = intent?.component?.className?.substringAfterLast('.')
+            if (label == cannotCalibrate) NavAction(label, null, target)  // shown, but can't be tapped
+            else NavAction(label, intent, target)
+        }.filter { it.intent == null || HomeFormat.navGroup(it.targetClass) != HomeFormat.NavGroup.HIDDEN }
+    }
+
+    private inline fun <T> attempt(fallback: T, block: () -> T): T = try {
+        block()
+    } catch (e: Exception) {
+        android.util.Log.e("ModernHome", "Could not read part of the home screen", e)
+        fallback
+    }
+}

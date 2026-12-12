@@ -626,6 +626,12 @@ public class Home extends ActivityWithMenu implements ActivityCompat.OnRequestPe
         }
 
         currentBgValueText.setText(""); // clear any design prototyping default
+
+        // Fork: start-up work is done; hand over to the new home screen. Not when this screen is
+        // being recreated (rotation, restore), so the classic screen stays put once chosen.
+        if (savedInstanceState == null) {
+            com.eveningoutpost.dexdrip.modernhome.ModernHomeActivity.handOff(this, getIntent(), checkedeula);
+        }
     }
 
     private boolean firstRunDialogs(final boolean checkedeula) {
@@ -3277,6 +3283,9 @@ public class Home extends ActivityWithMenu implements ActivityCompat.OnRequestPe
     public void onNewIntent(Intent intent) {
         Bundle bundle = intent.getExtras();
         processIncomingBundle(bundle);
+        // Fork: reopening xDrip (for example from its notification) closes screens above this one,
+        // as Home is singleTask; go back to the new home screen unless this intent wants Home.
+        com.eveningoutpost.dexdrip.modernhome.ModernHomeActivity.handOff(this, intent, checkedeula);
     }
 
     private synchronized void showcasemenu(int option) {
@@ -3382,6 +3391,12 @@ public class Home extends ActivityWithMenu implements ActivityCompat.OnRequestPe
 
     public void shareMyConfig(MenuItem myitem) {
         startActivity(new Intent(getApplicationContext(), DisplayQRCode.class));
+    }
+
+    // Fork: switch to the new home screen, and keep using it at start-up
+    public void openModernHome(MenuItem myitem) {
+        Pref.setBoolean(com.eveningoutpost.dexdrip.modernhome.ModernHomeActivity.PREF_ENABLED, true);
+        startActivity(new Intent(this, com.eveningoutpost.dexdrip.modernhome.ModernHomeActivity.class));
     }
 
     // Fork: open GlucoMate's dose, food and settings screens

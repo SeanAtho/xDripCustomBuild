@@ -206,6 +206,8 @@ public class Preferences extends BasePreferenceActivity implements SearchPrefere
 
     /** The name the search page puts on the back stack. */
     private static final String SEARCH_PAGE = "SearchPreferenceFragment";
+    // Fork: intent action that opens settings straight at the search page (the new home screen's More tab)
+    public static final String ACTION_OPEN_SEARCH = "fork_open_settings_search";
 
     private void refreshFragments() {
         refreshFragments(null);
@@ -2727,7 +2729,11 @@ public class Preferences extends BasePreferenceActivity implements SearchPrefere
                 }
             });
             removeLegacyPreferences();
-            jumpToScreen(jumpTo);
+            if (ACTION_OPEN_SEARCH.equals(jumpTo)) {
+                JoH.runOnUiThread(this::showSearchFragment); // Fork
+            } else {
+                jumpToScreen(jumpTo);
+            }
         }
 
        private void removeLegacyPreferences() {
